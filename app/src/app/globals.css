@@ -1,30 +1,52 @@
 @import "tailwindcss";
 
 /*
-  CircuitPolicy design tokens: a quiet, paper-and-ink financial interface.
-  One accent (signal green) for "verified / allowed"; one muted red for "rejected"; amber for "local / unverified".
+  CircuitPolicy design tokens — dark "obsidian + circuit lime" system.
+  Semantic names are kept so every component reads from one place:
+    paper   canvas            surface  cards / panels       sunken  inset wells, hover, code
+    ink     primary text      ink-2    body copy            ink-3   secondary / meta text (sage)
+    rule    hairlines         rule-strong  input borders
+    signal  circuit lime: the accent, and "allowed / verified" (always paired with a ✓ or a word, never colour alone)
+    reject  restrained coral: "rejected / failed"
+    amber   "local fork / unverified"
+    info    neutral-blue for "live mainnet read"
+  Contrast (WCAG 2, computed): on paper ink 17.5, ink-2 11.5, ink-3 6.0, lime 15.2, coral 8.3, amber 11.6, info 10.5;
+  on surface ink-3 5.4, coral 7.4; paper text on lime buttons 15.2. All pass AA (4.5:1) for body text.
 */
 :root {
-  --paper: #f6f5f1;
-  --surface: #ffffff;
-  --sunken: #eeece6;
-  --ink: #15171a;
-  --ink-2: #44474d;
-  --ink-3: #6f737a;
-  --rule: #dcd9d1;
-  --rule-strong: #c4c0b5;
-  --signal: #0b6b4f;
-  --signal-soft: #e3f1eb;
-  --reject: #a8321f;
-  --reject-soft: #f8e7e3;
-  --amber: #8a5a00;
-  --amber-soft: #fbf0d9;
-  --focus: #1f5fd1;
+  --paper: #0c100e;
+  --surface: #151d19;
+  --raised: #1a241f;
+  --sunken: #101512;
+  --ink: #f4f5ef;
+  --ink-2: #c2cbc5;
+  --ink-3: #85948c;
+  --rule: #233029;
+  --rule-strong: #34443b;
+  --signal: #c6f568;
+  --signal-soft: #1c2714;
+  --signal-line: #4a5e26;
+  --reject: #f2907f;
+  --reject-soft: #2a1916;
+  --reject-line: #6b3a31;
+  --amber: #f0c36a;
+  --amber-soft: #261f10;
+  --amber-line: #5c4a1f;
+  --info: #9fc4ea;
+  --info-soft: #14202b;
+  --focus: #c6f568;
+  /* circuit input lanes (data colours, used only in the circuit diagram legend and wires) */
+  --lane-size: #9fc4ea;
+  --lane-dir: #c8a9ef;
+  --lane-type: #f0c36a;
+  --lane-time: #7fdcc0;
+  color-scheme: dark;
 }
 
 @theme inline {
   --color-paper: var(--paper);
   --color-surface: var(--surface);
+  --color-raised: var(--raised);
   --color-sunken: var(--sunken);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
@@ -33,14 +55,19 @@
   --color-rule-strong: var(--rule-strong);
   --color-signal: var(--signal);
   --color-signal-soft: var(--signal-soft);
+  --color-signal-line: var(--signal-line);
   --color-reject: var(--reject);
   --color-reject-soft: var(--reject-soft);
+  --color-reject-line: var(--reject-line);
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
+  --color-amber-line: var(--amber-line);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
   --color-focus: var(--focus);
-  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
-  --font-display: var(--font-display-serif), Georgia, serif;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
 }
 
 html {
@@ -50,12 +77,32 @@ html {
 
 body {
   font-family: var(--font-sans);
-  font-feature-settings: "ss02", "tnum";
+  font-feature-settings: "tnum";
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--signal);
+  color: var(--paper);
 }
 
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* native form controls on the dark canvas */
+select option {
+  background: var(--surface);
+  color: var(--ink);
+}
+input[type="range"] {
+  accent-color: var(--signal);
+}
+input[type="radio"],
+input[type="checkbox"] {
+  accent-color: var(--signal);
 }
 
 .num {
@@ -65,6 +112,15 @@ body {
 .hex-wrap {
   word-break: break-all;
   overflow-wrap: anywhere;
+}
+
+/* faint circuit grid used once, behind the landing hero */
+.trace-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--rule) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--rule) 55%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at 30% 40%, black 10%, transparent 70%);
 }
 
 @media (prefers-reduced-motion: reduce) {

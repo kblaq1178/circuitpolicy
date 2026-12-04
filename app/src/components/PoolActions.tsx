@@ -37,7 +37,7 @@ import {
   type SwapSpec,
 } from "@/lib/uniswap";
 import { useWallet } from "@/lib/wallet";
-import { Badge, Button, Card, Field, Hash, KV, Notice, Verdict, inputCls } from "./ui";
+import { Badge, Button, Card, Field, Hash, KV, Notice, Verdict, cx, inputCls } from "./ui";
 import { TxStep } from "./TxStep";
 
 export interface TokenInfo {
@@ -245,7 +245,7 @@ export function Trade({ poolKey, cfg, circuit, minutes, tokens, onChanged }: { p
         Swaps go through Uniswap&apos;s official Universal Router. The quote runs the real swap path in simulation, hook included, so a swap the
         pool&apos;s circuit rejects is caught here and no transaction is created.
       </p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Direction" htmlFor="e-dir">
           <select id="e-dir" className={inputCls} value={zeroForOne ? "1" : "0"} onChange={(e) => setZf(e.target.value === "1")} data-testid="enf-dir">
             <option value="1">
@@ -262,9 +262,11 @@ export function Trade({ poolKey, cfg, circuit, minutes, tokens, onChanged }: { p
             <option value="out">Exact output</option>
           </select>
         </Field>
+        <div className="sm:col-span-2">
         <Field label={`Amount (${specToken.symbol}, ${exactInput ? "you pay" : "you receive"})`} htmlFor="e-amt">
-          <input id="e-amt" className={inputCls} value={amount} onChange={(e) => setAmount(e.target.value.trim())} data-testid="enf-amount" aria-invalid={amount !== "" && raw === undefined} />
+          <input id="e-amt" inputMode="decimal" className={cx(inputCls, "py-3 font-mono text-lg")} value={amount} onChange={(e) => setAmount(e.target.value.trim())} data-testid="enf-amount" aria-invalid={amount !== "" && raw === undefined} />
         </Field>
+        </div>
         <Field label="Slippage tolerance (%)" htmlFor="e-slip" error={bps === undefined ? "0 to 50" : undefined}>
           <input id="e-slip" className={inputCls} value={slip} onChange={(e) => setSlip(e.target.value.trim())} data-testid="enf-slippage" />
         </Field>
@@ -277,7 +279,7 @@ export function Trade({ poolKey, cfg, circuit, minutes, tokens, onChanged }: { p
       </div>
 
       {derived && why && (
-        <div className="mt-4 rounded-md border border-rule bg-[#fbfaf7] p-3 text-sm">
+        <div className={cx("mt-4 rounded-lg border p-3 text-sm", local ? "border-signal-line bg-signal-soft/60" : "border-reject-line bg-reject-soft/60")}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-ink-3">Policy, evaluated locally on the published netlist at minute {minutes.toLocaleString()}:</span>
             <Verdict allow={local} />
@@ -286,7 +288,9 @@ export function Trade({ poolKey, cfg, circuit, minutes, tokens, onChanged }: { p
           <ul className="mt-2 space-y-1 text-[13px]">
             {why.checks.map((c) => (
               <li key={c.label} className={c.pass ? "text-ink" : "text-ink-3"}>
-                {c.pass ? "✓" : "✕"} {c.label}
+                <span aria-hidden className={cx("mr-1.5 font-mono", c.pass ? "text-signal" : "text-reject")}>{c.pass ? "✓" : "✕"}</span>
+                <span className="sr-only">{c.pass ? "met:" : "not met:"}</span>
+                {c.label}
               </li>
             ))}
           </ul>
@@ -366,10 +370,10 @@ export function Trade({ poolKey, cfg, circuit, minutes, tokens, onChanged }: { p
       )}
 
       {net.isLocal && (
-        <div className="mt-6 border-t border-rule pt-4">
-          <p className="text-sm font-medium">Local time control</p>
+        <div className="mt-6 rounded-lg border border-amber-line bg-amber-soft/50 p-4">
+          <p className="text-sm font-medium text-amber">Local time control</p>
           <p className="mb-2 text-xs text-ink-3">Moves the local fork&apos;s clock forward (anvil evm_increaseTime). Only possible on a local chain.</p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input aria-label="Minutes to advance" type="number" min={1} className={`${inputCls} max-w-24`} value={warp} onChange={(e) => setWarp(Math.max(1, Number(e.target.value) || 1))} />
             <Button variant="secondary" onClick={advance} data-testid="enf-warp">
               Advance {warp} min
@@ -485,7 +489,7 @@ export function Liquidity({ poolKey, tokens, sqrtPriceX96, fromBlock, onChanged 
 
       {plan && "error" in plan && <Notice tone="fail">{plan.error}</Notice>}
       {ok && (
-        <div className="mt-4 rounded-md border border-rule bg-[#fbfaf7] p-3 text-sm" data-testid="lp-estimate">
+        <div className="mt-4 rounded-lg border border-rule-strong bg-sunken p-3 text-sm" data-testid="lp-estimate">
           <KV
             rows={[
               ["Range", ok.lo === fullRange(poolKey.tickSpacing)[0] && ok.hi === fullRange(poolKey.tickSpacing)[1] ? "Full range" : `${priceAtTick(ok.lo, d0, d1).toPrecision(6)} – ${priceAtTick(ok.hi, d0, d1).toPrecision(6)} (ticks ${ok.lo} … ${ok.hi})`],
@@ -605,7 +609,7 @@ function Positions({ poolKey, tokens, sqrtPriceX96, fromBlock, refresh, onChange
   if (!w.account) return null;
   return (
     <div className="mt-6 border-t border-rule pt-4" data-testid="positions">
-      <p className="text-sm font-medium">Your positions in this pool</p>
+      <p className="text-sm font-medium text-ink">Your positions in this pool</p>
       {err && <Notice tone="fail">{err}</Notice>}
       {removed && (
         <div className="my-2" data-testid="lp-removed">
@@ -631,7 +635,7 @@ function Positions({ poolKey, tokens, sqrtPriceX96, fromBlock, refresh, onChange
           Searched up to block {truncated.toString()} (the public RPC serves 100-block ranges). Positions minted later: enter the id below.
         </p>
       )}
-      <div className="mt-3 flex items-end gap-2">
+      <div className="mt-3 flex flex-wrap items-end gap-2">
         <Field label="Look up a position id" htmlFor="lp-lookup">
           <input id="lp-lookup" className={`${inputCls} max-w-40`} value={lookup} onChange={(e) => setLookup(e.target.value.trim())} />
         </Field>
@@ -659,9 +663,9 @@ function PositionRow({ p, poolKey, tokens, sqrtPriceX96, onRemoved }: { p: Posit
   const doBurn = burn && pct === 100;
 
   return (
-    <li className="rounded-md border border-rule p-3 text-sm" data-testid={`position-${p.tokenId}`}>
+    <li className="rounded-lg border border-rule bg-sunken p-3 text-sm" data-testid={`position-${p.tokenId}`}>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="font-semibold">#{p.tokenId.toString()}</span>
+        <span className="font-mono font-semibold text-ink">#{p.tokenId.toString()}</span>
         {mine ? <Badge tone="pass">owned by you</Badge> : <Badge>owner {p.owner.slice(0, 8)}…</Badge>}
         <span className="text-ink-3">
           liquidity {p.liquidity.toString()} · ticks {p.tickLower} … {p.tickUpper} · now ≈ {fmt(now.amount0, tokens[0])} + {fmt(now.amount1, tokens[1])}
