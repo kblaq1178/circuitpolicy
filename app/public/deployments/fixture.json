@@ -1,0 +1,14 @@
+{
+  "circuitId": 1,
+  "fee": 10000,
+  "gates": 144,
+  "initTime": 1796331051,
+  "kEarly": 100,
+  "kLate": 5000,
+  "netlistHash": "0x2e21059e9cc4c6f47fde3a4bed08266ffafaa02c9812412208bff15475756049",
+  "poolId": "0x97b2be80358861b0942d969da5b9ab7e4d07a92d9164b4f5cd371360291b8363",
+  "processor": "0x40Da653a117849622de158a74a3D9DFD27C66E4a",
+  "tMin": 10080,
+  "tickSpacing": 200,
+  "warning": "LOCAL ANVIL FORK FIXTURE. Nothing here exists on mainnet."
+}

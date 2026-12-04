@@ -1,0 +1,36 @@
+{
+  "checkpoint": "phase5-release",
+  "created": "2026-12-04T06:44:19.821Z",
+  "note": "Local-fork MVP before Scope B. Nothing deployed to mainnet. lib/ is not in git: verify it with libTree.",
+  "toolchain": {
+    "forge": "1.10.1",
+    "anvil": "1.10.1",
+    "solc": "0.8.26 (via_ir, optimizer 200)",
+    "node": "v26.13.0"
+  },
+  "libTree": {
+    "lib/forge-std": {
+      "files": 72,
+      "sha256": "b60a6dd373c7c3232a53e4c1bbe5cf62430b8fa3d1bd7dc7dd3917af9dd5426c"
+    },
+    "lib/v4-core": {
+      "files": 1166,
+      "sha256": "ff80f51d64b0e61170f7488185d7f03ac81b96bf4afc8397c85fdbe83d35ad3b"
+    }
+  },
+  "lockfiles": {
+    "app/package-lock.json": "89344ca19338b6352a86faefcc466410996f59f99889a4f212f1a988a64988ae",
+    "foundry.toml": "174d419d4ede7800ba85418377ea87670184f9bf6dba44d75fe6e7f08e53beb9"
+  },
+  "hook": {
+    "address": "0x05792e95d53a1f9f0856b8590097C96A6409E080",
+    "salt": 12433,
+    "initCodeHash": "0x7fbc25667297ac763895db547007441da71aa01796e86af9f61353ee7ac6ded8"
+  },
+  "tests": {
+    "forge": "61/61",
+    "vitest": "36/36",
+    "fork": "7/7",
+    "playwright": "26 passed, 1 skipped by design (2026-12-04)"
+  }
+}

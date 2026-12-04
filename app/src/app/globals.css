@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+/*
+  CircuitPolicy design tokens: a quiet, paper-and-ink financial interface.
+  One accent (signal green) for "verified / allowed"; one muted red for "rejected"; amber for "local / unverified".
+*/
+:root {
+  --paper: #f6f5f1;
+  --surface: #ffffff;
+  --sunken: #eeece6;
+  --ink: #15171a;
+  --ink-2: #44474d;
+  --ink-3: #6f737a;
+  --rule: #dcd9d1;
+  --rule-strong: #c4c0b5;
+  --signal: #0b6b4f;
+  --signal-soft: #e3f1eb;
+  --reject: #a8321f;
+  --reject-soft: #f8e7e3;
+  --amber: #8a5a00;
+  --amber-soft: #fbf0d9;
+  --focus: #1f5fd1;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-signal: var(--signal);
+  --color-signal-soft: var(--signal-soft);
+  --color-reject: var(--reject);
+  --color-reject-soft: var(--reject-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-focus: var(--focus);
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-display: var(--font-display-serif), Georgia, serif;
+}
+
+html {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss02", "tnum";
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.hex-wrap {
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

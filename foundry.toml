@@ -1,0 +1,32 @@
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+libs = ["lib"]
+solc_version = "0.8.26"
+evm_version = "cancun"
+# Phase 4B: the suite only compiles with the IR pipeline + optimizer (stack-too-deep otherwise).
+# Recorded here so `forge build` / `forge test` reproduce it without CLI flags.
+via_ir = true
+optimizer = true
+optimizer_runs = 200
+# exhaustive on-chain circuit check (65,536 evaluations) needs more than the 2^30 default
+gas_limit = "18446744073709551615"
+disable_block_gas_limit = true
+remappings = [
+  "forge-std/=lib/forge-std/src/",
+  "@uniswap/v4-core/=lib/v4-core/",
+]
+# test_p5_09 writes compiler fixtures for the web app's equivalence test; the deploy script reads them
+fs_permissions = [
+  { access = "read-write", path = "./app/test/fixtures" },
+  { access = "read-write", path = "./deployments" },
+  { access = "read-write", path = "./app/public/deployments" },
+]
+
+[fuzz]
+runs = 256
+
+[rpc_endpoints]
+xlayer = "https://rpc.xlayer.tech"
+local = "http://127.0.0.1:8545"
