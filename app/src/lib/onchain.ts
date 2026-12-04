@@ -15,6 +15,7 @@ import {
   type TransactionReceipt,
   type WalletClient,
 } from "viem";
+import { walletErrorInfo } from "./walletErrors";
 import { circuitsAbi, factoryAbi, hookAbi, poolManagerAbi, transistorsAbi } from "./abis";
 import { ADDR, MAINNET_LOG_RANGE, MAINNET_POOLS, type Network } from "./chains";
 import { hexToBytes } from "./netlist";
@@ -312,7 +313,11 @@ export function explainError(err: unknown): string {
     if (d) return d;
   }
   if (err instanceof BaseError) return err.shortMessage;
-  return err instanceof Error ? err.message : String(err);
+  if (err instanceof Error) return err.message;
+  // a raw wallet (EIP-1193) error: a plain { code, message } object, never "[object Object]"
+  const { code, message } = walletErrorInfo(err);
+  if (code === 4001) return "You declined the request in your wallet.";
+  return message ? (code !== undefined ? `${message} (code ${code})` : message) : "Unknown error (no message from the wallet or node)";
 }
 
 function revertData(err: unknown): Hex | undefined {

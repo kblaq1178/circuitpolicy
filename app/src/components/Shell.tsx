@@ -190,7 +190,7 @@ function WalletControl() {
     const wrongNet = w.walletChainId !== w.network.chain.id;
     const walletNet = networkForChainId(w.walletChainId);
     return (
-      <div className="flex items-center gap-2">
+      <div className="relative flex items-center gap-2">
         {wrongNet && (
           <Button variant="danger" onClick={w.switchNetwork} data-testid="switch-network">
             Switch to {w.network.label}
@@ -208,29 +208,54 @@ function WalletControl() {
           <span className="text-ink-3">{walletNet?.isLocal ? "local" : w.walletChainId === 196 ? "X Layer" : `chain ${w.walletChainId}`}</span>
           <span className="sr-only">(click to disconnect)</span>
         </button>
+        {w.error && <p role="alert" className="absolute right-0 top-11 z-30 w-[min(18rem,calc(100vw-2rem))] rounded-md border border-reject-line bg-reject-soft p-2 text-xs text-reject">{w.error}</p>}
       </div>
     );
   }
   return (
     <div className="relative" ref={ref}>
-      <Button onClick={() => setMenu(!menu)} aria-expanded={menu} aria-haspopup="menu" data-testid="connect">
+      <Button
+        onClick={() => {
+          w.clearError();
+          setMenu(!menu);
+        }}
+        aria-expanded={menu}
+        aria-haspopup="menu"
+        data-testid="connect"
+      >
         Connect
       </Button>
       {menu && (
         <div className="menu-in absolute right-0 top-11 z-30 w-[min(18rem,calc(100vw-2rem))] rounded-lg border border-rule-strong bg-surface p-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)]" role="menu">
-          <button
-            role="menuitem"
-            className="w-full rounded-md px-3 py-2.5 text-left text-sm hover:bg-raised disabled:opacity-50"
-            disabled={!w.hasInjected}
-            data-testid="connect-injected"
-            onClick={() => {
-              setMenu(false);
-              w.connect("injected");
-            }}
-          >
-            <span className="font-medium text-ink">Browser wallet</span>
-            <span className="block text-xs text-ink-3">{w.hasInjected ? "Any EIP-1193 wallet (OKX Wallet, MetaMask…)" : "No browser wallet detected"}</span>
-          </button>
+          {w.browserWallets.length ? (
+            w.browserWallets.map((bw, i) => (
+              <button
+                key={bw.id}
+                role="menuitem"
+                className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm hover:bg-raised"
+                data-testid={i === 0 ? "connect-injected" : `connect-wallet-${i}`}
+                data-wallet={bw.rdns ?? bw.name}
+                onClick={() => {
+                  setMenu(false);
+                  w.connect("injected", bw.id);
+                }}
+              >
+                {/* EIP-6963 icons are data URIs supplied by the wallet itself */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {bw.icon && <img src={bw.icon} alt="" width={20} height={20} className="h-5 w-5 shrink-0 rounded" />}
+                <span className="min-w-0">
+                  <span className="font-medium text-ink">{bw.name}</span>
+                  <span className="block text-xs text-ink-3">{bw.id === "injected" ? "Any EIP-1193 wallet (OKX Wallet, MetaMask…)" : "Browser wallet"}</span>
+                </span>
+              </button>
+            ))
+          ) : (
+            <button role="menuitem" className="w-full rounded-md px-3 py-2.5 text-left text-sm disabled:opacity-50" disabled data-testid="connect-injected">
+              <span className="font-medium text-ink">Browser wallet</span>
+              <span className="block text-xs text-ink-3">No browser wallet detected</span>
+            </button>
+          )}
+          {!RELEASE_MAINNET && (
           <button
             role="menuitem"
             data-testid="connect-local"
@@ -244,9 +269,10 @@ function WalletControl() {
             <span className="font-medium text-ink">Local fork test account</span>
             <span className="block text-xs text-ink-3">{w.local ? "anvil's public unlocked account #0 — local fork only" : "Start scripts\\local-fork.ps1 first"}</span>
           </button>
+          )}
         </div>
       )}
-      {w.error && <p role="alert" className="absolute right-0 top-11 w-[min(18rem,calc(100vw-2rem))] rounded-md border border-reject-line bg-reject-soft p-2 text-xs text-reject">{w.error}</p>}
+      {w.error && <p role="alert" className="absolute right-0 top-11 z-30 w-[min(18rem,calc(100vw-2rem))] rounded-md border border-reject-line bg-reject-soft p-2 text-xs text-reject">{w.error}</p>}
     </div>
   );
 }
