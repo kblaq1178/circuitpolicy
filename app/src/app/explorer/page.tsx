@@ -8,7 +8,7 @@ import { Liquidity, Trade } from "@/components/PoolActions";
 import { Badge, Card, Hash, KV, Mono, Notice, PageHeader } from "@/components/ui";
 import { erc20Abi, poolManagerAbi, stateViewAbi } from "@/lib/abis";
 import { ADDR, explorerAddress, explorerTx } from "@/lib/chains";
-import { explainError, listPolicies, publicClient, readCircuit, readPolicy, type BoundPolicy, type OnchainCircuit, type PoolKey } from "@/lib/onchain";
+import { explainError, findPoolKey, listPolicies, publicClient, readCircuit, readPolicy, type BoundPolicy, type OnchainCircuit, type PoolKey } from "@/lib/onchain";
 import { describe, toQuery, TEMPLATES, type PolicyConfig } from "@/lib/policy";
 import { recognize } from "@/lib/recognize";
 import { useHookAddress, useWallet } from "@/lib/wallet";
@@ -48,8 +48,18 @@ function PoolList() {
   return (
     <>
       <PageHeader eyebrow="Pools" title="Pools and their bound policies">
-        Every pool created through the policy hook, read from the hook&apos;s <Mono>PolicyBound</Mono> events and the
-        PoolManager&apos;s <Mono>Initialize</Mono> events on {w.network.label}. Nothing here is cached or invented.
+        {w.network.isLocal ? (
+          <>
+            Every pool created through the policy hook, read from the hook&apos;s <Mono>PolicyBound</Mono> events and the
+            PoolManager&apos;s <Mono>Initialize</Mono> events on {w.network.label}.
+          </>
+        ) : (
+          <>
+            Pools published with this release, each checked live: the pool id is derived from its key and the binding is read
+            from the hook (<Mono>policyOf</Mono>) on {w.network.label}.
+          </>
+        )}{" "}
+        Nothing here is cached or invented.
       </PageHeader>
       {!hook ? (
         <Notice tone={w.network.isLocal ? "local" : "neutral"} title={`No policy hook on ${w.network.label}`}>
@@ -124,9 +134,8 @@ function PoolDetail({ poolId }: { poolId: Hex }) {
       const policy = await readPolicy(net, hook, poolId);
       if (!policy) return setErr("No policy is bound to this pool id on this network.");
       const c = publicClient(net);
-      const inits = await c.getContractEvents({ address: ADDR.poolManager, abi: poolManagerAbi, eventName: "Initialize", args: { id: poolId }, fromBlock: fromBlockFor(net, w.local) });
-      const e = inits[0]?.args;
-      const key: PoolKey | undefined = e ? { currency0: e.currency0!, currency1: e.currency1!, fee: e.fee!, tickSpacing: e.tickSpacing!, hooks: e.hooks! } : undefined;
+      const found = await findPoolKey(net, hook, poolId, fromBlockFor(net, w.local));
+      const key: PoolKey | undefined = found?.key;
       const circuit = await readCircuit(net, policy.processor, policy.circuitId);
       const tokens = key
         ? await Promise.all(
@@ -155,7 +164,7 @@ function PoolDetail({ poolId }: { poolId: Hex }) {
         /* optional */
       }
       const now = (await c.getBlock()).timestamp;
-      setD({ policy, key, circuit, cfg, tokens, sqrtPriceX96, liquidity, now, initBlock: inits[0]?.blockNumber ?? fromBlockFor(net, w.local) });
+      setD({ policy, key, circuit, cfg, tokens, sqrtPriceX96, liquidity, now, initBlock: found?.block ?? fromBlockFor(net, w.local) });
     } catch (e) {
       setErr(explainError(e));
     }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { WalletProvider, useWallet } from "@/lib/wallet";
-import { networkForChainId } from "@/lib/chains";
+import { networkForChainId, RELEASE_MAINNET } from "@/lib/chains";
 import { Button, cx } from "./ui";
 
 const NAV = [
@@ -126,7 +126,7 @@ function NetworkSelect() {
         onChange={(e) => setNetworkKey(e.target.value as "local" | "mainnet")}
         className="rounded-md border border-rule-strong bg-surface px-2 py-1.5 text-sm text-ink"
       >
-        <option value="local">Local fork</option>
+        {!RELEASE_MAINNET && <option value="local">Local fork</option>}
         <option value="mainnet">X Layer mainnet</option>
       </select>
     </label>

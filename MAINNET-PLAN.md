@@ -41,17 +41,46 @@ equals live mainnet. No hook, script or contract change is needed for Scope B (`
   allowed and 6 USDT rejected. (Gate count is shown by the Studio before publishing; ≈ 140.)
 * Pool creation is **permanent**: wrong units or parameters require a different fee tier.
 
-## 2. BEM acquisition (legitimate route, verified on-chain)
+## 2. Asset acquisition (verified read-only, 2026-12-04, mainnet block 77,602,005)
 
-BEM trades on X Layer in the **Uniswap v3 BEM/WOKB 1 % pool** `0x2CcF8aa17F5DF9Fb5D51C9de12135a913fF29f7A`
-(factory `0x4B2ab38DBF28D31D467aA8993f6c2585981D6804`, Uniswap's official X Layer v3 deployment). At block
-77,599,401 it held 3,365.6 BEM and 196.9 WOKB, spot ≈ **0.0897 WOKB per BEM**. Buying 0.15 BEM (≈ 0.0136 WOKB)
-moves that pool negligibly. Route: the owner swaps WOKB→BEM in the Uniswap interface (or Universal Router) with a
-slippage limit. BEM is also listed on BNB-chain venues; those need a bridge and are not recommended.
+**Official addresses** (code and metadata read on-chain; none is an ERC-1967 proxy):
+
+| Token | Address | Name / decimals |
+|---|---|---|
+| BEM | `0x60e62Efa9405d6873C5deaBD4E6CC91c25363952` | "BEM", **8** (the factory's `bem()`; deployFee 10,000,000 raw = 0.1 BEM) |
+| WOKB | `0xe538905cf8410324e03A5A23C1c177a474D59b2b` | "Wrapped OKB", 18 (also `WETH9()` of Uniswap's v4 PositionManager and v3 QuoterV2) |
+| USDT | `0x1E4a5963aBFD975d8c9021ce480b42188849D41d` | "Tether USD", 6 |
+
+**BEM route: Uniswap v3 BEM/WOKB 1 % pool** `0x2CcF8aa17F5DF9Fb5D51C9de12135a913fF29f7A`, created by Uniswap's
+official X Layer v3 factory `0x4B2ab38DBF28D31D467aA8993f6c2585981D6804`. Pool holdings at block 77,599,401:
+3,365.6 BEM and 196.9 WOKB. Spot at block 77,602,005: **0.08922 WOKB per BEM**.
+
+**Executable quote** (Uniswap QuoterV2 `0xd1b797d92d87b688193a2b976efc8d577d204343`, verified: `factory()` = the v3
+factory, `WETH9()` = WOKB; `quoteExactOutputSingle`, WOKB → BEM, fee 10000):
+
+| BEM out | WOKB in | vs spot | Gas estimate |
+|---|---|---|---|
+| 0.15 | **0.0135195** | +1.02 % (1 % pool fee + ≈ 0.02 % price impact) | 87,970 |
+| 0.20 | 0.0180263 | +1.02 % | 88,956 |
+| 1.00 | 0.0901570 | +1.04 % | 87,970 |
+
+**Reference price**: OKB ≈ **79.18 USD** (CoinGecko public API, same hour). The on-chain WOKB/USDT pools are too thin
+to be a reference (0.01 WOKB sells for 0.674 USDT in the 0.3 % v3 pool). BEM ≈ 0.0892 × 79.18 ≈ **7.06 USD**.
+
+**How to acquire, securely (owner, C2):**
+1. Fund the dedicated wallet with OKB on X Layer (from your exchange account's X Layer withdrawal, to the new
+   address only; send a small test amount first).
+2. Wrap 0.14 OKB → WOKB: `WOKB.deposit()` with value 0.14 (Uniswap's interface does this automatically when you
+   swap from OKB).
+3. Swap in a wallet or DEX interface that routes through this pool (Uniswap's interface if it lists X Layer, or
+   OKX Wallet's swap; **not verified which interfaces list this pool**): *exact output* **0.15 BEM**, paste the BEM
+   address `0x60e6…3952` (do not pick by symbol), check the route is the v3 1 % pool, max input ≤ **0.0137 WOKB**
+   (1 % slippage over the quote above), deadline 10 min. Verify on OKLink that the received token is `0x60e6…3952`.
+4. USDT: withdraw 10 USDT to X Layer directly (exchange withdrawal), contract `0x1E4a…D41d`.
 
 ## 3. Funding (exact requirements)
 
-Gas price 0.02 gwei = 2 × 10⁻¹¹ OKB per gas. Gas figures are fork measurements; OKB ≈ 81 USD (estimate).
+Gas price 0.02 gwei = 2 × 10⁻¹¹ OKB per gas; gas figures are fork measurements. OKB = 79.18 USD (reference above).
 
 ### Irreversible spend
 
@@ -62,26 +91,29 @@ Gas price 0.02 gwei = 2 × 10⁻¹¹ OKB per gas. Gas figures are fork measureme
 | Approve + mint ~141 gates (0.0001 BEM/gate, our processor) | ~0.4 M | 0.000008 | **0.0141 + 0.01** protocol fee |
 | Tape-out | ~2 M | 0.00004 + **0.0013** tape-out fee | — |
 | bindAndInitialize | ~0.3 M | 0.000006 | — |
-| WOKB wrap, 8 Permit2/ERC-20 approvals | ~0.5 M | 0.00001 | — |
-| Mint position (341k), 4 swaps (≈ 510k each, circuit included), remove + burn (139k) | ~2.5 M | 0.00005 | — |
-| BEM purchase (v3 swap gas; 1 % pool fee on ≈ 0.0136 WOKB) | ~0.2 M | 0.000004 + 0.00014 WOKB | — |
-| **Total** | **~8 M** | **≈ 0.0015 OKB (≈ $0.12)** | **0.1241 BEM (≈ 0.011 WOKB ≈ $0.90)** |
+| WOKB wraps, 8 ERC-20/Permit2 approvals | ~0.5 M | 0.00001 | — |
+| Mint position (341k), 4 swaps (≈ 510k each), remove + burn (139k) | ~2.5 M | 0.00005 | — |
+| BEM purchase (v3 swap ~88k gas) | ~0.1 M | 0.000002 | — |
+| BEM cost incl. 1 % pool fee | — | 0.0135 WOKB for 0.15 BEM | — |
+| **Total irreversible** | **~8 M** | **≈ 0.0015 OKB** | **0.1241 BEM** (≈ 0.0112 WOKB) |
 
-Whether the per-gate mint price returns to the processor creator was not verified; it is counted as spent.
+In USD: ≈ 0.12 (OKB) + ≈ 0.89 (BEM used) ≈ **1.0 USD**. Whether the per-gate price returns to the processor creator
+was not verified; it is counted as spent. Spare BEM (≈ 0.026, ≈ 0.18 USD) stays in the wallet.
 
 ### Recoverable capital (at market risk while deployed)
 
 | Item | Amount | Recovery |
 |---|---|---|
-| Pool liquidity | **10 USDT + ≈ 0.124 WOKB** (≈ $20), full range | Remove + burn from the app (verified on fork); returns both tokens minus/plus price movement |
-| Demo swaps | ≤ 6 USDT round-trip | The owner is the only LP: swap fees return to the position; the residual is rounding |
-| Spare BEM | ≈ 0.026 BEM | stays in the wallet |
+| Pool liquidity | **10 USDT + 0.1263 WOKB** (≈ 20 USD at 79.18), full range | Remove + burn from the app (verified on fork); returns both tokens, adjusted by price movement |
+| Demo swaps | ≤ 6 USDT round-trip | we are the only LP, so swap fees return to the position; residual is rounding |
 
-### Wallet to fund (dedicated, fresh EOA)
+### Wallet to fund (dedicated, fresh EOA, created by the owner)
 
-**0.15 OKB** (gas + tape-out + ~0.124 to wrap) **+ 0.02 OKB** (wrapped and swapped to ≈ 0.15 BEM) **+ 10 USDT**.
-Total ≈ **0.17 OKB + 10 USDT ≈ $24**, of which ≈ $1 is irreversible.
-
+| Asset | Amount | For |
+|---|---|---|
+| OKB | **0.16** | 0.1263 wrapped for liquidity, 0.0137 wrapped for BEM, ≈ 0.0015 fees, ≈ 0.018 buffer |
+| USDT | **10** | liquidity |
+| **Total** | **≈ 22.7 USD** | of which ≈ 1 USD irreversible |
 ## 4. Approval checkpoints (each needs the owner's explicit approval, then the owner signs)
 
 | | Checkpoint | Shown before signing | Irreversible? |
@@ -95,6 +127,7 @@ Total ≈ **0.17 OKB + 10 USDT ≈ $24**, of which ≈ $1 is irreversible.
 | C6 | Provide liquidity | estimate, maximum amounts, approvals | recoverable |
 | C7 | Demo swaps (allowed, rejected-at-quote, after 15 min) | quote, min out, deadline | small |
 | C8 | Remove liquidity (end of demo, or keep for judges) | min amounts | recovers capital |
+| C9 | Host the release build publicly (`RELEASE.md`) | the built site checked locally in mainnet mode | publishing |
 
 ## 5. Procedure
 
@@ -103,9 +136,9 @@ Every step is first rehearsed on the local fork (`scripts\local-fork.ps1`).
 1. **Dry run** (no transaction): `forge script script/DeployMainnet.s.sol --rpc-url xlayer --sender <OPERATOR>`.
 2. **C3 deploy hook**: `$env:CONFIRM_MAINNET_DEPLOY = "I_APPROVE"`, then the same with `--broadcast --ledger`
    (or `--account <keystore>`); remove the variable afterwards. Verify `cast code` hash and `POOL_MANAGER()`.
-3. **App for mainnet**: build with `NEXT_PUBLIC_MAINNET_HOOK=0x0579…E080` and
-   `NEXT_PUBLIC_ENABLE_MAINNET_WRITES=true`; remove `app/public/deployments/local.json` and `fixture.json`
-   before hosting publicly.
+3. **App for mainnet**: release build per `RELEASE.md` §3 (`NEXT_PUBLIC_RELEASE=mainnet`, hook address, writes
+   enabled). After C5, add the pool to `NEXT_PUBLIC_MAINNET_POOLS` and rebuild: the public RPC serves only
+   100-block log ranges, so mainnet pages do not discover pools from events.
 4. **C4 / C5** in Publish & Bind (browser wallet on chain 196): approve factory, create processor, approve gates,
    mint gates, tape out; then bind + create the pool. The page must show *byte-identical* and *Binding verified*.
 5. **C6** Pool page → Liquidity: full range, amount 10 USDT; approvals (exact amounts, 30-minute Permit2 expiry),

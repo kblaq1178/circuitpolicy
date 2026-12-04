@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LandingCircuit } from "@/components/LandingCircuit";
+import { MAINNET_HOOK } from "@/lib/chains";
 
 export default function Home() {
   return (
@@ -115,7 +116,12 @@ export default function Home() {
           <li>The TapeOut factory is an upgradeable proxy owned by a 3-of-5 Safe. It answers <code className="font-mono text-sm">isCPU</code>, which the hook uses when a policy is bound.</li>
           <li>Deployed processors point to a beacon whose owner is the zero address, so their logic appears frozen. This is bytecode-level evidence; the source is not verified.</li>
           <li>The hook has no owner and no setters. A binding cannot change after the pool is created. Anyone can be the first to create a given pool key, so traders should check the recorded creator.</li>
-          <li>Nothing here has been audited. The hook is not deployed on X Layer mainnet; the demo runs on a local fork.</li>
+          <li>
+            Nothing here has been audited.{" "}
+            {MAINNET_HOOK
+              ? `The hook is deployed on X Layer mainnet at ${MAINNET_HOOK} as a small, unaudited demonstration; keep any liquidity at demonstration size.`
+              : "The hook is not deployed on X Layer mainnet; the demo runs on a local fork."}
+          </li>
         </ul>
       </section>
     </div>

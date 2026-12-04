@@ -12,7 +12,7 @@ import { formatUnits, numberToHex, parseEventLogs, parseUnits, type Address, typ
 import { erc20Abi } from "@/lib/abis";
 import { explorerTx } from "@/lib/chains";
 import { simulate } from "@/lib/netlist";
-import { explainError, isPolicyRejection, publicClient, type OnchainCircuit, type PoolKey } from "@/lib/onchain";
+import { explainError, isPolicyRejection, publicClient, scanEvents, type OnchainCircuit, type PoolKey } from "@/lib/onchain";
 import { deriveInput, explain, type PolicyConfig } from "@/lib/policy";
 import {
   amountsForLiquidity,
@@ -579,6 +579,7 @@ function Positions({ poolKey, tokens, sqrtPriceX96, fromBlock, refresh, onChange
   const [lookup, setLookup] = useState("");
   const [extra, setExtra] = useState<bigint[]>([]);
   const [removed, setRemoved] = useState<{ tokenId: bigint; hash: Hex; deltas: bigint[]; burned: boolean }>();
+  const [truncated, setTruncated] = useState<bigint>();
 
   const load = useCallback(async () => {
     setErr(undefined);
@@ -586,8 +587,10 @@ function Positions({ poolKey, tokens, sqrtPriceX96, fromBlock, refresh, onChange
     try {
       const c = publicClient(net);
       // NFTs ever sent to this wallet by the PositionManager since the pool was created (events only).
-      const logs = await c.getContractEvents({ address: UNISWAP.positionManager, abi: positionManagerAbi, eventName: "Transfer", args: { to: w.account }, fromBlock });
-      const ids = [...new Set([...logs.map((l) => l.args.id!), ...extra].map(String))].map(BigInt);
+      // Mainnet RPC serves 100-block windows: scanEvents covers the first 20,000 blocks (~5.5 h) after pool creation.
+      const scan = await scanEvents(net, (f, t) => c.getContractEvents({ address: UNISWAP.positionManager, abi: positionManagerAbi, eventName: "Transfer", args: { to: w.account }, fromBlock: f, toBlock: t }), fromBlock);
+      setTruncated(scan.truncated ? scan.scannedTo : undefined);
+      const ids = [...new Set([...scan.events.map((l) => l.args.id!), ...extra].map(String))].map(BigInt);
       const ps = (await Promise.all(ids.map((id) => readPosition(net, id, poolKey)))).filter((p): p is Position => !!p);
       setList(ps);
     } catch (e) {
@@ -622,6 +625,11 @@ function Positions({ poolKey, tokens, sqrtPriceX96, fromBlock, refresh, onChange
             <PositionRow key={`${p.tokenId}-${p.liquidity}`} p={p} poolKey={poolKey} tokens={tokens} sqrtPriceX96={sqrtPriceX96} onRemoved={(r) => { setRemoved(r); onChanged(); }} />
           ))}
         </ul>
+      )}
+      {truncated !== undefined && (
+        <p className="mt-2 text-xs text-ink-3" data-testid="positions-truncated">
+          Searched up to block {truncated.toString()} (the public RPC serves 100-block ranges). Positions minted later: enter the id below.
+        </p>
       )}
       <div className="mt-3 flex items-end gap-2">
         <Field label="Look up a position id" htmlFor="lp-lookup">

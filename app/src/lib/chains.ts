@@ -21,6 +21,9 @@ export const xlayerFork = defineChain({
 
 export type NetworkKey = "local" | "mainnet";
 
+/** Public mainnet release build (NEXT_PUBLIC_RELEASE=mainnet): no local-fork network, no local deployment files. */
+export const RELEASE_MAINNET = process.env.NEXT_PUBLIC_RELEASE === "mainnet";
+
 export interface Network {
   key: NetworkKey;
   chain: Chain;
@@ -64,6 +67,31 @@ export const KNOWN_PROCESSORS: { label: string; address: Address; circuit: numbe
   { label: "ProofDrop (third party), circuit 1", address: "0xfdBAb05882Fad8556e4f64f74e8532e95CcE7CAc", circuit: 1 },
 ];
 
+/**
+ * Mainnet pools the release build knows about: the public X Layer RPC serves eth_getLogs over at most 100 blocks
+ * (measured 2026-12-04), so mainnet pages cannot discover pools from events. Each entry is a PoolKey (without hooks:
+ * always this hook) and its creation block, set at release time from the bindAndInitialize receipt:
+ *   NEXT_PUBLIC_MAINNET_POOLS=[{"currency0":"0x..","currency1":"0x..","fee":3000,"tickSpacing":60,"block":77600000}]
+ * Trustless: the app derives the pool id from the key and reads the binding from the hook (policyOf).
+ */
+export interface KnownPool {
+  currency0: Address;
+  currency1: Address;
+  fee: number;
+  tickSpacing: number;
+  block: number;
+}
+export const MAINNET_POOLS: KnownPool[] = (() => {
+  try {
+    const v = JSON.parse(process.env.NEXT_PUBLIC_MAINNET_POOLS || "[]");
+    return Array.isArray(v) ? (v as KnownPool[]) : [];
+  } catch {
+    return [];
+  }
+})();
+/** Largest eth_getLogs block range per request: public X Layer RPC limit. Local anvil has no limit. */
+export const MAINNET_LOG_RANGE = 100n;
+
 /** Mainnet hook address: unset until a mainnet deployment is explicitly approved and performed. */
 export const MAINNET_HOOK: Address | undefined = (process.env.NEXT_PUBLIC_MAINNET_HOOK as Address | undefined) || undefined;
 
@@ -89,6 +117,7 @@ export interface LocalDeployment {
 }
 
 export async function loadLocalDeployment(): Promise<LocalDeployment | undefined> {
+  if (RELEASE_MAINNET) return undefined;
   try {
     const r = await fetch("/deployments/local.json", { cache: "no-store" });
     if (!r.ok) return undefined;

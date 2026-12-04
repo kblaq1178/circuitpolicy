@@ -16,7 +16,7 @@ import {
   type WalletClient,
 } from "viem";
 import { circuitsAbi, factoryAbi, hookAbi, poolManagerAbi, transistorsAbi } from "./abis";
-import { ADDR, type Network } from "./chains";
+import { ADDR, MAINNET_LOG_RANGE, MAINNET_POOLS, type Network } from "./chains";
 import { hexToBytes } from "./netlist";
 import { peripheryErrorsAbi } from "./uniswap";
 
@@ -147,9 +147,64 @@ export async function readPolicy(net: Network, hook: Address, poolId: Hex): Prom
   return { poolId, ...p };
 }
 
-/** All bindings, from PolicyBound events + PoolManager Initialize events (no invented history). */
+/**
+ * Event scan that respects the RPC's block-range limit: one request on the local fork; on mainnet, windows of
+ * MAINNET_LOG_RANGE blocks (6 in flight), covering at most `maxBlocks` from `fromBlock`. `truncated` says whether
+ * the scan stopped before the latest block, so callers can say so instead of implying completeness.
+ */
+export async function scanEvents<T>(
+  net: Network,
+  fetchRange: (fromBlock: bigint, toBlock: bigint) => Promise<T[]>,
+  fromBlock: bigint,
+  maxBlocks = 20_000n,
+): Promise<{ events: T[]; scannedTo: bigint; truncated: boolean }> {
+  const latest = await publicClient(net).getBlockNumber();
+  if (net.isLocal) return { events: await fetchRange(fromBlock, latest), scannedTo: latest, truncated: false };
+  const end = fromBlock + maxBlocks - 1n < latest ? fromBlock + maxBlocks - 1n : latest;
+  const windows: [bigint, bigint][] = [];
+  for (let f = fromBlock; f <= end; f += MAINNET_LOG_RANGE) windows.push([f, f + MAINNET_LOG_RANGE - 1n < end ? f + MAINNET_LOG_RANGE - 1n : end]);
+  const out: T[][] = new Array(windows.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(6, windows.length) }, async () => {
+      while (next < windows.length) {
+        const i = next++;
+        out[i] = await withRetry(() => fetchRange(windows[i][0], windows[i][1]));
+      }
+    }),
+  );
+  return { events: out.flat(), scannedTo: end, truncated: end < latest };
+}
+
+/** PoolKey and creation block for a pool id: Initialize event (local fork), or the release configuration (mainnet). */
+export async function findPoolKey(net: Network, hook: Address, poolId: Hex, localFromBlock: bigint): Promise<{ key: PoolKey; block: bigint } | undefined> {
+  if (!net.isLocal) {
+    for (const k of MAINNET_POOLS) {
+      const key: PoolKey = { currency0: k.currency0, currency1: k.currency1, fee: k.fee, tickSpacing: k.tickSpacing, hooks: hook };
+      if (poolIdOf(key).toLowerCase() === poolId.toLowerCase()) return { key, block: BigInt(k.block) };
+    }
+    return undefined;
+  }
+  const inits = await publicClient(net).getContractEvents({ address: ADDR.poolManager, abi: poolManagerAbi, eventName: "Initialize", args: { id: poolId }, fromBlock: localFromBlock });
+  const e = inits[0];
+  if (!e) return undefined;
+  return { key: { currency0: e.args.currency0!, currency1: e.args.currency1!, fee: e.args.fee!, tickSpacing: e.args.tickSpacing!, hooks: e.args.hooks! }, block: e.blockNumber };
+}
+
+/** All bindings, from PolicyBound + Initialize events (local fork) or the configured pools (mainnet). No invented history. */
 export async function listPolicies(net: Network, hook: Address, fromBlock: bigint): Promise<BoundPolicy[]> {
   const c = publicClient(net);
+  if (!net.isLocal) {
+    const out: BoundPolicy[] = [];
+    for (const k of MAINNET_POOLS) {
+      const key: PoolKey = { currency0: k.currency0, currency1: k.currency1, fee: k.fee, tickSpacing: k.tickSpacing, hooks: hook };
+      const p = await readPolicy(net, hook, poolIdOf(key));
+      if (!p) continue; // configured but not bound by this hook: not shown
+      const ev = await c.getContractEvents({ address: hook, abi: hookAbi, eventName: "PolicyBound", args: { poolId: p.poolId }, fromBlock: BigInt(k.block), toBlock: BigInt(k.block) });
+      out.push({ ...p, key, bindTx: ev[0]?.transactionHash, blockNumber: BigInt(k.block) });
+    }
+    return out;
+  }
   const [bound, inits] = await Promise.all([
     c.getContractEvents({ address: hook, abi: hookAbi, eventName: "PolicyBound", fromBlock }),
     c.getContractEvents({ address: ADDR.poolManager, abi: poolManagerAbi, eventName: "Initialize", args: {}, fromBlock }),
@@ -174,7 +229,6 @@ export async function listPolicies(net: Network, hook: Address, fromBlock: bigin
   }
   return out.reverse();
 }
-
 const decodeAbis = [...hookAbi, ...poolManagerAbi, ...peripheryErrorsAbi];
 const POLICY_SELECTOR = toFunctionSelector("SwapRejectedByPolicy(bytes32,uint256)").slice(2);
 const PLAIN: Record<string, string> = {

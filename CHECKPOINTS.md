@@ -42,9 +42,16 @@ forge test                                                            # 72 tests
 cd app
 npm ci
 npm test                                                              # 46 unit tests
+npx next typegen                                                      # generates Next.js route types (see note)
 npm run typecheck
 npm run build
 ```
 
 Fork-dependent suites (`npm run test:fork`, Playwright) additionally need `scripts\local-fork.ps1` running.
 Toolchain: Foundry 1.10.1 (forge/anvil), solc 0.8.26 (fetched by forge), Node 26.
+
+**Reproduction result (2026-12-04, clean clone of `phase6a-release` at `79d5cc9`):** pinned dependencies
+cloned and hash-verified (v4-core 935 files, forge-std 72 files), `forge build` ok, `forge test` **72/72**,
+`npm ci` ok, `npm test` **46/46**, `npm run build` ok. `npm run typecheck` failed in the fresh clone
+(`LayoutProps` undefined) because Next.js generates its route types only during `dev`/`build`/`typegen`;
+with `npx next typegen` first it passes. After the tag, the `typecheck` script runs `next typegen` itself.

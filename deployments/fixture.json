@@ -2,7 +2,7 @@
   "circuitId": 1,
   "fee": 10000,
   "gates": 144,
-  "initTime": 1796331110,
+  "initTime": 1796331091,
   "kEarly": 100,
   "kLate": 5000,
   "netlistHash": "0x2e21059e9cc4c6f47fde3a4bed08266ffafaa02c9812412208bff15475756049",

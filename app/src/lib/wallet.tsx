@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createWalletClient, custom, http, numberToHex, type Address, type EIP1193Provider, type WalletClient } from "viem";
-import { NETWORKS, networkForChainId, type Network, type NetworkKey } from "./chains";
+import { NETWORKS, networkForChainId, RELEASE_MAINNET, type Network, type NetworkKey } from "./chains";
 import { loadLocalDeployment, type LocalDeployment } from "./chains";
 
 declare global {
@@ -34,7 +34,8 @@ export interface WalletState {
 const Ctx = createContext<WalletState | null>(null);
 
 export function WalletProvider({ children }: { children: ReactNode }) {
-  const [networkKey, setNetworkKey] = useState<NetworkKey>("local");
+  const [networkKey, setNetworkKeyRaw] = useState<NetworkKey>(RELEASE_MAINNET ? "mainnet" : "local");
+  const setNetworkKey = useCallback((k: NetworkKey) => setNetworkKeyRaw(RELEASE_MAINNET ? "mainnet" : k), []);
   const [kind, setKind] = useState<WalletKind>();
   const [account, setAccount] = useState<Address>();
   const [walletChainId, setWalletChainId] = useState<number>();
