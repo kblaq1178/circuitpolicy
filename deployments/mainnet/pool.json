@@ -1,0 +1,22 @@
+{
+  "_note": "X Layer MAINNET (chain 196). Empty pool (no liquidity, by decision), created and bound by the owner's wallet at approved checkpoint 6; verified read-only afterwards.",
+  "chainId": 196,
+  "poolId": "0xfe406f04c3066b1002ac697f16745989a5c50260c6ccb4c89590f021f864870a",
+  "key": { "currency0": "0x1E4a5963aBFD975d8c9021ce480b42188849D41d", "currency1": "0xe538905cf8410324e03A5A23C1c177a474D59b2b", "fee": 3000, "tickSpacing": 60, "hooks": "0x05792e95d53a1f9f0856b8590097C96A6409E080" },
+  "symbols": ["USDT", "WOKB"],
+  "sqrtPriceX96": "8763222160297013288584642644157655",
+  "tick": 232286,
+  "price": "1 USDT = 0.012234 WOKB (about 81.74 USDT per WOKB)",
+  "binding": { "creator": "0xD5CBc45B23C01B89664f5CfbbAe8D4D60d842771", "processor": "0xbDc0449eeEc58b4B3eA4Cc29BF1D2e232187Fbef", "circuitId": 1, "unit0": "10000", "unit1": "125000000000000", "netlistHash": "0x1a6a63b853a4122b0cbf2ec2b61833e5ca49606b1b1006f65794634500e3b898", "initTime": 1796399511, "gasLimit": 503000 },
+  "caps": "first 15 minutes: <= 100 units (1 USDT / 0.0125 WOKB) per swap; afterwards <= 5,000 units (50 USDT / 0.625 WOKB)",
+  "bindTx": "0xcff5e2a3423672a9947db7bd513641a6cd12efe52573b9382cf7cee542b0184f",
+  "block": 77630475,
+  "liquidity": "0",
+  "checks": {
+    "calldataMatchesRehearsal": true,
+    "policyOfMatches": true,
+    "forkRehearsal": "100 units passed the hook, 101 rejected (SwapRejectedByPolicy), rebinding refused (AlreadyBound)",
+    "appPoolPage": "Bound policy verified; recovered from the netlist and byte-identical on recompilation"
+  },
+  "releaseEnv": { "NEXT_PUBLIC_MAINNET_POOLS": "[{\"currency0\":\"0x1E4a5963aBFD975d8c9021ce480b42188849D41d\",\"currency1\":\"0xe538905cf8410324e03A5A23C1c177a474D59b2b\",\"fee\":3000,\"tickSpacing\":60,\"block\":77630475}]" }
+}
