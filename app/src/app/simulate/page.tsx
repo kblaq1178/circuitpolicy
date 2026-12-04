@@ -14,7 +14,7 @@ import { useWallet } from "@/lib/wallet";
 export default function SimulatePage() {
   return (
     <>
-      <PageHeader eyebrow="Policy Simulator" title="What would this policy do to a swap?">
+      <PageHeader title="What would this policy do to a swap?">
         Enter swap conditions. The app derives the exact input bits the hook would send, runs the netlist locally, and
         explains the result. If the circuit is already published, you can also ask the TapeOut processor itself.
       </PageHeader>
@@ -147,7 +147,7 @@ function Simulator() {
       </div>
 
       <div className="flex min-w-0 flex-col gap-6">
-        <Card title="Local simulation" aside={<Badge tone="local">local · in this browser</Badge>}>
+        <Card title="Local simulation" aside={<Badge>runs in this browser</Badge>}>
           {derived && sim && ref ? (
             <>
               <div aria-live="polite">
@@ -172,7 +172,7 @@ function Simulator() {
               <ul className="mt-4 space-y-1.5 text-sm" aria-label="Conditions">
                 {ref.checks.map((c) => (
                   <li key={c.label} className="flex items-center gap-2">
-                    <span aria-hidden className={cx("font-mono", c.pass ? "text-signal" : "text-reject")}>
+                    <span aria-hidden className={cx("font-mono", c.pass ? "text-pass" : "text-reject")}>
                       {c.pass ? "✓" : "✕"}
                     </span>
                     <span className="sr-only">{c.pass ? "met:" : "not met:"}</span>
@@ -217,7 +217,7 @@ function Simulator() {
                 <Mono className="text-ink-3">raw 0x{live.raw}</Mono>
               </div>
               {live.netlistMatches ? (
-                <p className="text-signal">✓ The on-chain netlist equals the circuit compiled from this policy.</p>
+                <p className="text-pass">✓ The on-chain netlist equals the circuit compiled from this policy.</p>
               ) : (
                 <p className="text-reject">✕ The on-chain netlist does NOT equal this policy&apos;s compiled circuit; the live result is for a different circuit.</p>
               )}
@@ -240,8 +240,8 @@ function Chips({ label, items }: { label: string; items: [string, () => void, bo
           onClick={fn}
           aria-pressed={on}
           className={cx(
-            "num rounded-full border px-2.5 py-1 font-mono text-[11px] transition-colors",
-            on ? "border-signal-line bg-signal-soft text-signal" : "border-rule-strong text-ink-3 hover:border-ink-3 hover:text-ink",
+            "press num inline-flex min-h-9 items-center rounded-full border px-3 text-meta transition-[background-color,border-color,color,transform] duration-150",
+            on ? "border-ink bg-ink text-paper" : "border-rule-strong text-ink-2 hover:border-ink-3 hover:text-ink",
           )}
         >
           {l}

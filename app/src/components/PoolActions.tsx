@@ -279,7 +279,7 @@ export function Trade({ poolKey, cfg, circuit, minutes, tokens, onChanged }: { p
       </div>
 
       {derived && why && (
-        <div className={cx("mt-4 rounded-lg border p-3 text-sm", local ? "border-signal-line bg-signal-soft/60" : "border-reject-line bg-reject-soft/60")}>
+        <div className={cx("mt-4 rounded-lg border p-3 text-sm", local ? "border-pass-line bg-pass-soft/60" : "border-reject-line bg-reject-soft/60")}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-ink-3">Policy, evaluated locally on the published netlist at minute {minutes.toLocaleString()}:</span>
             <Verdict allow={local} />
@@ -288,7 +288,7 @@ export function Trade({ poolKey, cfg, circuit, minutes, tokens, onChanged }: { p
           <ul className="mt-2 space-y-1 text-[13px]">
             {why.checks.map((c) => (
               <li key={c.label} className={c.pass ? "text-ink" : "text-ink-3"}>
-                <span aria-hidden className={cx("mr-1.5 font-mono", c.pass ? "text-signal" : "text-reject")}>{c.pass ? "✓" : "✕"}</span>
+                <span aria-hidden className={cx("mr-1.5 font-mono", c.pass ? "text-pass" : "text-reject")}>{c.pass ? "✓" : "✕"}</span>
                 <span className="sr-only">{c.pass ? "met:" : "not met:"}</span>
                 {c.label}
               </li>

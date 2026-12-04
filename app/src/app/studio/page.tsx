@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { CircuitDiagram } from "@/components/CircuitDiagram";
 import { PolicyEditor, capBoth } from "@/components/PolicyEditor";
 import { Badge, Card, Hash, Notice, PageHeader, Stat, cx, linkButtonCls } from "@/components/ui";
@@ -13,7 +13,7 @@ import { usePolicyQuery } from "@/lib/usePolicyQuery";
 export default function StudioPage() {
   return (
     <>
-      <PageHeader eyebrow="Policy Studio" title="Configure a trading policy">
+      <PageHeader title="Configure a trading policy">
         Choose a template and its limits. The app compiles it into a TapeOut NAND netlist in your browser. The same
         parameters always produce the same bytes, which is what makes the policy independently verifiable.
       </PageHeader>
@@ -30,7 +30,7 @@ function Studio() {
   const tpl = TEMPLATES[cfg.params.template];
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <Card title="Parameters" aside={<span className="font-mono text-[11px] text-ink-3">{tpl.name}</span>}>
+      <Card title="Parameters" aside={<span className="text-meta text-ink-3">{tpl.name}</span>}>
         <PolicyEditor cfg={cfg} onChange={setCfg} issues={issues} />
       </Card>
 
@@ -43,22 +43,12 @@ function Studio() {
               <span className="hidden truncate text-ink-3 sm:inline">{compiled ? "in this browser · not yet published" : "fix the highlighted fields"}</span>
             </div>
             <div className="ml-auto flex gap-2">
-              <Link
-                href={`/simulate?${query}`}
-                aria-disabled={!compiled}
-                className={cx(linkButtonCls.secondary, "min-h-9 px-3.5 py-2", !compiled && "pointer-events-none opacity-40")}
-                data-testid="to-simulate"
-              >
+              <ActionLink href={`/simulate?${query}`} enabled={!!compiled} cls={linkButtonCls.secondary} testId="to-simulate">
                 Simulate swaps
-              </Link>
-              <Link
-                href={`/publish?${query}`}
-                aria-disabled={!compiled}
-                className={cx(linkButtonCls.primary, "min-h-9 px-3.5 py-2", !compiled && "pointer-events-none opacity-40")}
-                data-testid="to-publish"
-              >
-                Publish &amp; bind
-              </Link>
+              </ActionLink>
+              <ActionLink href={`/publish?${query}`} enabled={!!compiled} cls={linkButtonCls.primary} testId="to-publish">
+                Publish &amp; bind <span aria-hidden className="nudge">→</span>
+              </ActionLink>
             </div>
           </div>
         </div>
@@ -86,7 +76,7 @@ function Studio() {
         </Card>
 
         {compiled && (
-          <Card title="Compiled circuit" aside={<span className="font-mono text-[11px] text-ink-3">deterministic · {tpl.nIn}-bit input</span>}>
+          <Card title="Compiled circuit" aside={<span className="text-meta text-ink-3">deterministic · {tpl.nIn}-bit input</span>}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat label="Gates" value={<span data-testid="gate-count">{compiled.gates} NAND</span>} />
               <Stat label="Inputs" value={`${compiled.nIn} bits`} />
@@ -117,7 +107,7 @@ function Studio() {
             </details>
             <details className="mt-2 rounded-lg border border-rule px-3 py-2">
               <summary className="cursor-pointer text-xs text-ink-2 hover:text-ink">Netlist bytes ({compiled.netlist.length})</summary>
-              <pre className="hex-wrap mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-sunken p-3 font-mono text-[11px] text-ink-2">{netlistHex(compiled.netlist)}</pre>
+              <pre className="hex-wrap mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-sunken p-3 font-mono text-meta text-ink-2">{netlistHex(compiled.netlist)}</pre>
             </details>
           </Card>
         )}
@@ -127,6 +117,20 @@ function Studio() {
 }
 
 /** Launch Guard timeline: the two caps over time, in units and in both tokens. */
+/** A navigation button that is a real link only when the policy compiles; otherwise inert for mouse and keyboard alike. */
+function ActionLink({ href, enabled, cls, testId, children }: { href: string; enabled: boolean; cls: string; testId: string; children: ReactNode }) {
+  const c = cx(cls, "min-h-9 px-3.5 py-2");
+  return enabled ? (
+    <Link href={href} className={c} data-testid={testId}>
+      {children}
+    </Link>
+  ) : (
+    <span role="link" aria-disabled="true" className={cx(c, "cursor-not-allowed opacity-40")} data-testid={testId} title="Fix the highlighted parameters first">
+      {children}
+    </span>
+  );
+}
+
 function Timeline({ cfg }: { cfg: PolicyConfig }) {
   if (cfg.params.template !== "launchGuard") return null;
   const { kEarly, tMin, kLate } = cfg.params;
@@ -135,27 +139,27 @@ function Timeline({ cfg }: { cfg: PolicyConfig }) {
     <figure className="mt-5 rounded-lg border border-rule bg-sunken p-4" aria-label="Launch Guard timeline">
       <div className="flex h-20 items-end gap-1">
         <div className="flex h-full w-[38%] flex-col justify-end">
-          <div className="rounded-t border border-b-0 border-amber-line bg-amber-soft" style={{ height: `${ratio * 100}%` }} />
+          <div className="rounded-t border border-b-0 border-ink-3 bg-[repeating-linear-gradient(135deg,var(--raised)_0_4px,var(--sunken)_4px_8px)]" style={{ height: `${ratio * 100}%` }} />
         </div>
         <div className="flex h-full flex-1 flex-col justify-end">
-          <div className="h-full rounded-t border border-b-0 border-signal-line bg-signal-soft" />
+          <div className="h-full rounded-t border border-b-0 border-rule-strong bg-raised" />
         </div>
       </div>
       <div className="h-px bg-rule-strong" />
-      <div className="mt-1 flex font-mono text-[10.5px] text-ink-3">
+      <div className="mt-1 flex font-mono text-meta text-ink-3">
         <span className="w-[38%]">min 0</span>
         <span className="flex-1">min {tMin.toLocaleString()} →</span>
       </div>
       <figcaption className="mt-3 grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
         <p>
-          <span className="font-medium text-amber">Launch window</span>
+          <span className="font-medium text-ink">Launch window</span>
           <span className="block text-ink-2">
             ≤ <span className="num">{kEarly.toLocaleString()}</span> units for {tMin.toLocaleString()} min
           </span>
           <span className="num block text-ink-3">{capBoth(kEarly, cfg)}</span>
         </p>
         <p>
-          <span className="font-medium text-signal">After the window</span>
+          <span className="font-medium text-ink">After the window</span>
           <span className="block text-ink-2">
             ≤ <span className="num">{kLate.toLocaleString()}</span> units, permanently
           </span>

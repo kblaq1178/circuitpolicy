@@ -3,7 +3,9 @@
 /** Same look as Button, for navigation links. */
 export const linkButtonCls = {
   primary:
-    "inline-flex min-h-10 items-center justify-center gap-2 rounded-md bg-signal px-4 py-2.5 text-sm font-medium text-paper transition-colors hover:bg-[color-mix(in_srgb,var(--signal)_88%,white)]",
+    "press inline-flex min-h-11 items-center justify-center gap-2 rounded-md bg-signal px-5 py-2.5 text-sm font-medium text-paper transition-[background-color,transform] duration-150 hover:bg-signal-hover",
   secondary:
-    "inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-rule-strong bg-raised px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink-3",
+    "press inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-rule-strong bg-raised px-5 py-2.5 text-sm font-medium text-ink transition-[background-color,border-color,transform] duration-150 hover:border-ink-3",
+  /** Quiet text action: an underlined link with an arrow that nudges on hover. */
+  text: "group inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-ink-2 underline decoration-rule-strong underline-offset-[6px] transition-colors duration-150 hover:text-ink hover:decoration-ink",
 };

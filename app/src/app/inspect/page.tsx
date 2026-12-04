@@ -16,7 +16,7 @@ import { useHookAddress, useWallet } from "@/lib/wallet";
 export default function InspectPage() {
   return (
     <>
-      <PageHeader eyebrow="Circuit Inspector" title="Check a published circuit yourself">
+      <PageHeader title="Check a published circuit yourself">
         Read a circuit straight from its TapeOut processor, then regenerate the policy from its template and compare
         the bytes. A match means the on-chain rule is exactly the rule described, with no trust in this app&apos;s server:
         the compiler runs in your browser and the data comes from the chain&apos;s RPC.
@@ -111,8 +111,8 @@ function Inspector() {
           <p className="mt-1 text-sm text-ink-3">Every option reads an existing circuit from {network.label}; nothing is simulated or sample data.</p>
           <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3">
             {hook && (
-              <button type="button" onClick={loadPoolDemo} disabled={demo.busy} className="rounded-lg border border-signal-line bg-signal-soft p-4 text-left transition-colors hover:border-signal disabled:opacity-60" data-testid="insp-demo-pool">
-                <span className="block text-sm font-semibold text-signal">{demo.busy ? "Finding the pool…" : "A CircuitPolicy pool's circuit"}</span>
+              <button type="button" onClick={loadPoolDemo} disabled={demo.busy} className="rounded-lg border border-rule-strong bg-raised p-4 text-left transition-colors duration-150 hover:border-ink-3 disabled:opacity-60" data-testid="insp-demo-pool">
+                <span className="block text-sm font-semibold text-ink">{demo.busy ? "Finding the pool…" : "A CircuitPolicy pool's circuit"}</span>
                 <span className="mt-1 block text-xs text-ink-2">The circuit bound to the first pool created through the hook{network.isLocal ? " on the local fork" : ""}. Its template is recognised from the bytes.</span>
               </button>
             )}
@@ -157,7 +157,7 @@ function Inspector() {
             )}
             <details className="mt-4 rounded-lg border border-rule px-3 py-2">
               <summary className="cursor-pointer text-xs text-ink-2 hover:text-ink">Netlist bytes ({c.netlist.length})</summary>
-              <pre className="hex-wrap mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-sunken p-3 font-mono text-[11px] text-ink-2">{netlistHex(c.netlist)}</pre>
+              <pre className="hex-wrap mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-sunken p-3 font-mono text-meta text-ink-2">{netlistHex(c.netlist)}</pre>
             </details>
           </Card>
 
@@ -167,7 +167,7 @@ function Inspector() {
                 <Check ok={c.isTapeOutProcessor} label="Processor is recognised by the TapeOut factory (isCPU)" />
                 <Check ok={!!hookCompatible} label="Usable as a pool policy: 1 output, no state, ≤ 34 inputs, ≤ 1,000 gates" />
                 <li className="flex gap-2">
-                  <span aria-hidden className={cx("font-mono", recognized ? "text-signal" : "text-ink-3")}>{recognized ? "✓" : "–"}</span>
+                  <span aria-hidden className={cx("font-mono", recognized ? "text-pass" : "text-ink-3")}>{recognized ? "✓" : "–"}</span>
                   <span className="min-w-0">
                     {recognized ? (
                       <>
@@ -198,7 +198,7 @@ function Inspector() {
                   <dt className="text-ink-3">Published</dt>
                   <dd className="hex-wrap font-mono text-ink-2">{c.netlistHash}</dd>
                   <dt className="text-ink-3">Regenerated</dt>
-                  <dd className={cx("hex-wrap font-mono", match ? "text-signal" : "text-reject")}>{regenHash}</dd>
+                  <dd className={cx("hex-wrap font-mono", match ? "text-pass" : "text-reject")}>{regenHash}</dd>
                 </dl>
               )}
               {recognized && !match && (
@@ -207,7 +207,7 @@ function Inspector() {
                 </Button>
               )}
               {match && (
-                <div className="mt-4 rounded-lg border border-signal-line bg-signal-soft p-3 text-sm text-signal">
+                <div className="mt-4 rounded-lg border border-pass-line bg-pass-soft p-3 text-sm text-pass">
                   <p className="font-semibold">✓ Verified rule</p>
                   {describe(cfg).slice(0, 2).map((t, i) => (
                     <p key={i} className="mt-1 text-ink-2">
@@ -244,7 +244,7 @@ function Inspector() {
 function Check({ ok, label, testId }: { ok: boolean; label: string; testId?: string }) {
   return (
     <li className="flex gap-2" data-testid={testId} data-ok={ok}>
-      <span aria-hidden className={cx("font-mono", ok ? "text-signal" : "text-reject")}>
+      <span aria-hidden className={cx("font-mono", ok ? "text-pass" : "text-reject")}>
         {ok ? "✓" : "✕"}
       </span>
       <span className={ok ? "text-ink" : "text-reject"}>

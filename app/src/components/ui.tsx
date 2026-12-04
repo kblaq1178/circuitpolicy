@@ -15,9 +15,9 @@ export function Button({
     <button
       {...rest}
       className={cx(
-        "inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-        variant === "primary" && "bg-signal text-paper hover:bg-[color-mix(in_srgb,var(--signal)_88%,white)]",
-        variant === "secondary" && "border border-rule-strong bg-raised text-ink hover:border-ink-3",
+        "press inline-flex min-h-9 items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 disabled:cursor-not-allowed disabled:opacity-40",
+        variant === "primary" && "bg-signal text-paper hover:bg-signal-hover",
+        variant === "secondary" && "border border-rule-strong bg-raised text-ink hover:border-ink-3 hover:bg-[#1e1e1e]",
         variant === "ghost" && "text-ink-2 hover:bg-raised hover:text-ink",
         variant === "danger" && "border border-reject-line bg-reject-soft text-reject hover:border-reject",
         className,
@@ -33,7 +33,7 @@ export function Card({ title, aside, children, className, id }: { title?: ReactN
     <section id={id} className={cx("min-w-0 rounded-xl border border-rule bg-surface", className)}>
       {(title || aside) && (
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-rule px-5 py-3.5">
-          {title && <h2 className="text-sm font-semibold tracking-tight text-ink">{title}</h2>}
+          {title && <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">{title}</h2>}
           {aside}
         </header>
       )}
@@ -46,12 +46,12 @@ export function Badge({ tone = "neutral", children }: { tone?: "neutral" | "pass
   return (
     <span
       className={cx(
-        "inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 font-mono text-[10.5px] font-medium uppercase tracking-wider",
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-meta font-medium",
         tone === "neutral" && "border-rule-strong bg-sunken text-ink-2",
-        tone === "pass" && "border-signal-line bg-signal-soft text-signal",
+        tone === "pass" && "border-pass-line bg-pass-soft text-pass",
         tone === "fail" && "border-reject-line bg-reject-soft text-reject",
         tone === "local" && "border-amber-line bg-amber-soft text-amber",
-        tone === "info" && "border-[color-mix(in_srgb,var(--info)_35%,transparent)] bg-info-soft text-info",
+        tone === "info" && "border-rule-strong bg-info-soft text-info",
       )}
     >
       {children}
@@ -115,7 +115,7 @@ export function Hash({ value, href, full }: { value: string; href?: string; full
   return (
     <span className="inline-flex max-w-full items-center gap-1.5">
       {href ? (
-        <a href={href} target="_blank" rel="noreferrer" className="hex-wrap font-mono text-[12.5px] text-ink underline decoration-rule-strong underline-offset-2 hover:decoration-signal" title={value}>
+        <a href={href} target="_blank" rel="noreferrer" className="hex-wrap font-mono text-[12.5px] text-ink underline decoration-rule-strong underline-offset-2 transition-colors hover:decoration-ink" title={value}>
           {shown}
         </a>
       ) : (
@@ -130,11 +130,23 @@ export function Hash({ value, href, full }: { value: string; href?: string; full
           setCopied(true);
           setTimeout(() => setCopied(false), 1200);
         }}
-        className="rounded px-1 font-mono text-[10.5px] text-ink-3 hover:bg-raised hover:text-ink"
+        className="press relative -my-1 inline-flex min-h-7 min-w-12 items-center justify-center rounded px-1.5 text-meta text-ink-3 transition-colors duration-150 hover:bg-raised hover:text-ink"
         aria-label={`Copy ${value}`}
       >
-        {copied ? "copied" : "copy"}
+        {copied ? (
+          <span key="done" className="tick-in inline-flex items-center gap-1 text-ink">
+            <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+              <path d="M1.5 5.2 4 7.5l4.5-5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            copied
+          </span>
+        ) : (
+          "copy"
+        )}
       </button>
+      <span className="sr-only" aria-live="polite">
+        {copied ? "Copied to clipboard" : ""}
+      </span>
     </span>
   );
 }
@@ -148,7 +160,7 @@ export function Notice({ tone = "neutral", title, children }: { tone?: "neutral"
         tone === "neutral" && "border-rule bg-sunken text-ink-2",
         tone === "local" && "border-amber-line bg-amber-soft text-amber",
         tone === "fail" && "border-reject-line bg-reject-soft text-reject",
-        tone === "pass" && "border-signal-line bg-signal-soft text-signal",
+        tone === "pass" && "border-pass-line bg-pass-soft text-pass",
       )}
     >
       {title && <p className="mb-0.5 font-semibold">{title}</p>}
@@ -157,17 +169,12 @@ export function Notice({ tone = "neutral", title, children }: { tone?: "neutral"
   );
 }
 
-export function Eyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cx("font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-signal", className)}>{children}</p>;
-}
-
-export function PageHeader({ eyebrow, title, children, actions }: { eyebrow: string; title: string; children?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, children, actions }: { title: string; children?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div className="mb-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
       <div className="max-w-3xl">
-        <Eyebrow className="mb-3">{eyebrow}</Eyebrow>
-        <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[34px]">{title}</h1>
-        {children && <div className="mt-3 text-[15px] leading-relaxed text-ink-2">{children}</div>}
+        <h1 className="text-[30px] font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:text-[40px]">{title}</h1>
+        {children && <div className="mt-4 max-w-[68ch] text-[15px] leading-relaxed text-ink-2">{children}</div>}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>}
     </div>
@@ -190,17 +197,28 @@ export function Decision({ allow, title, detail, testId }: { allow: boolean; tit
     <div
       data-testid={testId}
       role="status"
-      className={cx("flex items-start gap-4 rounded-lg border p-4", allow ? "border-signal-line bg-signal-soft" : "border-reject-line bg-reject-soft")}
+      className={cx(
+        "rounded-lg border p-4 transition-[background-color,border-color] duration-200 ease-[var(--ease-out)]",
+        allow ? "border-pass-line bg-pass-soft" : "border-reject-line bg-reject-soft",
+      )}
     >
-      <span
-        aria-hidden
-        className={cx("flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-xl font-semibold", allow ? "bg-signal text-paper" : "bg-reject text-paper")}
-      >
-        {allow ? "✓" : "✕"}
-      </span>
-      <div className="min-w-0">
-        <p className={cx("text-xl font-semibold tracking-tight", allow ? "text-signal" : "text-reject")}>{title}</p>
-        {detail && <div className="mt-0.5 text-sm text-ink-2">{detail}</div>}
+      <div key={String(allow)} className="verdict-in flex items-start gap-4">
+        <span
+          aria-hidden
+          className={cx("verdict-mark flex h-10 w-10 shrink-0 items-center justify-center rounded-md", allow ? "bg-pass text-paper" : "bg-reject text-paper")}
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18">
+            {allow ? (
+              <path d="M3.5 9.5 7.2 13 14.5 5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            ) : (
+              <path d="M4.5 4.5l9 9M13.5 4.5l-9 9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+            )}
+          </svg>
+        </span>
+        <div className="min-w-0">
+          <p className={cx("text-title font-semibold tracking-[-0.015em]", allow ? "text-pass" : "text-reject")}>{title}</p>
+          {detail && <div className="mt-0.5 text-sm text-ink-2">{detail}</div>}
+        </div>
       </div>
     </div>
   );
@@ -209,7 +227,7 @@ export function Decision({ allow, title, detail, testId }: { allow: boolean; tit
 export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
     <div className="min-w-0 rounded-lg border border-rule bg-sunken px-3 py-2.5">
-      <p className="font-mono text-[10.5px] uppercase tracking-wider text-ink-3">{label}</p>
+      <p className="text-meta font-medium text-ink-3">{label}</p>
       <p className="num mt-1 truncate text-lg font-semibold tracking-tight text-ink">{value}</p>
       {hint && <p className="mt-0.5 text-xs text-ink-3">{hint}</p>}
     </div>

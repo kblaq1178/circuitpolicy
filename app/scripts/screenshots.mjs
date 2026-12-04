@@ -26,6 +26,15 @@ for (const w of widths) {
   for (const [name, path] of pages) {
     await page.goto(base + path, { waitUntil: "networkidle", timeout: 60_000 });
     await page.waitForTimeout(name.startsWith("pool") ? 2500 : 600);
+    // scroll through once so one-shot scroll reveals have fired, as they would for a reader
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += Math.round(innerHeight * 0.6)) {
+        scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 60));
+      }
+      scrollTo(0, 0);
+    });
+    await page.waitForTimeout(900);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     await page.screenshot({ path: join(out, `${name}-${w}.png`), fullPage: true });
     console.log(`${name} @${w}: ${overflow > 0 ? `HORIZONTAL OVERFLOW ${overflow}px` : "ok"}`);

@@ -36,6 +36,7 @@ export function TxStep({
   doneContent,
   children,
   testId,
+  permanent,
 }: {
   n: number;
   title: string;
@@ -47,6 +48,8 @@ export function TxStep({
   doneContent?: ReactNode;
   children?: ReactNode;
   testId?: string;
+  /** an irreversible action: the review panel says so and the send button names it */
+  permanent?: boolean;
 }) {
   const w = useWallet();
   const [phase, setPhase] = useState<TxPhase>("idle");
@@ -115,9 +118,9 @@ export function TxStep({
   const canWrite = w.ready && w.network.writesEnabled;
 
   return (
-    <li className={cx("min-w-0 rounded-xl border bg-surface", isDone ? "border-signal-line" : "border-rule")} data-testid={testId} data-phase={isDone ? "done" : phase}>
+    <li className={cx("min-w-0 rounded-xl border bg-surface", isDone ? "border-pass-line" : "border-rule")} data-testid={testId} data-phase={isDone ? "done" : phase}>
       <div className="flex flex-wrap items-center gap-3 px-5 py-3.5">
-        <span className={cx("flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold", isDone ? "bg-signal text-paper" : skipped ? "border border-rule-strong text-ink-3" : "border border-ink-3 text-ink")}>
+        <span className={cx("flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-xs font-semibold", isDone ? "bg-pass text-paper" : skipped ? "border border-rule-strong text-ink-3" : "border border-ink-3 text-ink")}>
           {isDone ? "✓" : n}
         </span>
         <span className="min-w-0 font-semibold text-ink">{title}</span>
@@ -140,6 +143,11 @@ export function TxStep({
             {tx && (phase === "review" || phase === "signing" || phase === "pending") && (
               <div className="mt-1 rounded-lg border border-rule-strong bg-sunken p-4" data-testid={testId && `${testId}-panel`}>
                 <p className="mb-3 font-medium text-ink">{tx.summary}</p>
+                {permanent && (
+                  <p className="mb-3 rounded-md border border-rule-strong bg-raised px-3 py-2 text-[13px] text-ink-2">
+                    <strong className="font-semibold text-ink">Irreversible.</strong> Check the arguments below: once confirmed, this binding can never be changed or removed.
+                  </p>
+                )}
                 <dl className="grid grid-cols-[88px_minmax(0,1fr)] gap-x-4 sm:grid-cols-[110px_minmax(0,1fr)] gap-y-1.5 text-[13px]">
                   <dt className="text-ink-3">Network</dt>
                   <dd>
@@ -171,7 +179,7 @@ export function TxStep({
                 )}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Button onClick={send} disabled={phase !== "review" || !!est.error} data-testid={testId && `${testId}-send`}>
-                    {phase === "signing" ? "Waiting for signature…" : phase === "pending" ? "Waiting for confirmation…" : "Sign & send"}
+                    {phase === "signing" ? "Waiting for signature…" : phase === "pending" ? "Waiting for confirmation…" : permanent ? "Sign & bind permanently" : "Sign & send"}
                   </Button>
                   {phase === "review" && (
                     <Button variant="ghost" onClick={() => setPhase("idle")}>

@@ -21,7 +21,7 @@ const bem = (v: bigint) => `${formatUnits(v, BEM_DECIMALS)} BEM`;
 export default function PublishPage() {
   return (
     <>
-      <PageHeader eyebrow="Publish & Bind" title="Publish the circuit, then create the pool with it">
+      <PageHeader title="Publish the circuit, then create the pool with it">
         Each step shows the exact contract call, the tokens it spends and its gas before you sign. Binding and pool
         creation happen in one call, so nobody can attach a different policy to your pool.
       </PageHeader>
@@ -199,6 +199,8 @@ function Publish() {
   const tokensReady = !!key && !!sqrtPrice && tokCheck?.ok === true;
   const procReady = !!proc && s.isCpu === true;
   const gatesReady = published || (s.gatesHeld !== undefined && s.gatesHeld >= gatesNeeded);
+  // A binding read for this pool key that provably differs from the policy on this page (someone else's, or an older one).
+  const bindForeign = !!bound && !bindingOk && !!proc && circuitId !== undefined;
   const stages: { title: string; done: boolean }[] = [
     { title: "Policy & assets", done: tokensReady },
     { title: "Processor", done: procReady },
@@ -220,7 +222,7 @@ function Publish() {
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
       <aside className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-20 lg:self-start">
         <nav aria-label="Progress" className="rounded-xl border border-rule bg-surface p-4">
-          <p className="mb-3 font-mono text-[11px] uppercase tracking-wider text-ink-3">Progress</p>
+          <p className="mb-3 text-meta font-medium text-ink-3">Progress</p>
           <ol className="flex flex-col gap-1">
             {stages.map((st, i) => (
               <li key={st.title}>
@@ -232,7 +234,7 @@ function Publish() {
                   <span
                     aria-hidden
                     className={cx(
-                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-[10px]",
+                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-mono text-meta",
                       st.done ? "bg-signal text-paper" : i === current ? "border border-signal text-signal" : "border border-rule-strong",
                     )}
                   >
@@ -333,7 +335,7 @@ function Publish() {
               </Field>
             </div>
             {tokCheck && (
-              <div className={cx("mt-3 rounded-lg border p-3", tokCheck.ok ? "border-signal-line bg-signal-soft text-signal" : "border-reject-line bg-reject-soft text-reject")}>
+              <div className={cx("mt-3 rounded-lg border p-3", tokCheck.ok ? "border-pass-line bg-pass-soft text-pass" : "border-reject-line bg-reject-soft text-reject")}>
                 <p>
                   {tokCheck.ok ? "✓ " : "✕ "}
                   {tokCheck.msg}
@@ -377,7 +379,7 @@ function Publish() {
                   <input id="proc" className={cx(inputCls, "font-mono")} value={processor} onChange={(e) => setProcessor(e.target.value.trim())} placeholder="0x…" data-testid="proc-input" />
                 </Field>
                 {proc && s.isCpu === false && <p className="mt-2 text-reject">✕ This address is not recognised by the TapeOut factory.</p>}
-                {proc && s.isCpu && <p className="mt-2 text-signal">✓ Recognised by the TapeOut factory. You hold {s.gatesHeld?.toString() ?? "…"} NAND gates on it.</p>}
+                {proc && s.isCpu && <p className="mt-2 text-pass">✓ Recognised by the TapeOut factory. You hold {s.gatesHeld?.toString() ?? "…"} NAND gates on it.</p>}
               </div>
             )}
           </li>
@@ -404,7 +406,7 @@ function Publish() {
                 testId="step-create-cpu"
                 title="Create your TapeOut processor"
                 status={proc ? "done" : undefined}
-                doneContent={proc && <p className="text-signal">Processor <Hash value={proc} /> {s.isCpu ? "is recognised by the TapeOut factory." : "created; checking the factory…"}</p>}
+                doneContent={proc && <p className="text-pass">Processor <Hash value={proc} /> {s.isCpu ? "is recognised by the TapeOut factory." : "created; checking the factory…"}</p>}
                 disabled={!s.deployFee || (s.allowFactory ?? 0n) < (s.deployFee ?? 1n)}
                 disabledReason="Approve the deploy fee first."
                 prepare={async () => ({
@@ -490,9 +492,9 @@ function Publish() {
                 setUrl(proc, id);
                 refresh();
               }}
-              doneContent={pubCheck && <p className="text-signal">{pubCheck.msg}</p>}
+              doneContent={pubCheck && <p className="text-pass">{pubCheck.msg}</p>}
             >
-              {!published && <p className="mb-3 text-xs text-amber">A published circuit can never be edited or deleted. After publishing, the app reads it back and compares it byte-for-byte with the compiled policy.</p>}
+              {!published && <p className="mb-3 text-xs text-ink-2"><strong className="font-semibold text-ink">Cannot be undone.</strong> A published circuit can never be edited or deleted. After publishing, the app reads it back and compares it byte-for-byte with the compiled policy.</p>}
               {circuitId !== undefined && !published && pubCheck && <p className="mb-2 text-reject">{pubCheck.msg}</p>}
               <details className="mb-3">
                 <summary className="cursor-pointer text-xs text-ink-2 hover:text-ink">Already published? Enter the circuit id</summary>
@@ -505,19 +507,30 @@ function Publish() {
         {/* 5. bind */}
         <Stage n={5} title="Bind the policy and create the pool" done={stages[4].done} current={current === 4}>
           {!bound && (
-            <li className="rounded-xl border border-amber-line bg-amber-soft px-5 py-3 text-sm text-amber" role="note">
-              <strong className="font-semibold">Permanent.</strong> This one transaction creates the pool and stores the binding. Nobody, including you, can
-              change or remove the policy afterwards, and the pool key can only be initialised once.
+            <li className="flex gap-3 rounded-xl border border-rule-strong bg-raised px-5 py-3.5 text-sm text-ink-2" role="note">
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className="mt-0.5 shrink-0 text-ink">
+                <rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                <path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" strokeWidth="1.4" />
+              </svg>
+              <span>
+                <strong className="font-semibold text-ink">Permanent.</strong> This one transaction creates the pool and stores the binding. Nobody,
+                including you, can change or remove the policy afterwards, and the pool key can only be initialised once.
+              </span>
             </li>
           )}
           <TxStep
             n={6}
             testId="step-bind"
             title="Bind the policy and create the pool (one transaction)"
-            status={bound ? "done" : undefined}
-            disabled={!published || !key || !sqrtPrice || !tokCheck?.ok || !hook}
+            status={bindingOk ? "done" : undefined}
+            permanent
+            disabled={!published || !key || !sqrtPrice || !tokCheck?.ok || !hook || !!bound}
             disabledReason={
-              !hook
+              bound
+                ? bindForeign
+                  ? "This pool key already has a different policy bound, and a binding can never change. Choose a different token pair, fee or tick spacing in stage 1."
+                  : "A policy is already bound to this pool key. It is compared with this page's policy once the processor (stage 2) and circuit (stage 4) are known."
+                : !hook
                 ? "The policy hook is not deployed on this network."
                 : !published
                   ? "Waiting for a published circuit verified byte-for-byte (stage 4)."
@@ -542,7 +555,7 @@ function Publish() {
             doneContent={
               bound && (
                 <div className="flex flex-col gap-2" data-testid="binding-result">
-                  <p className={bindingOk ? "text-signal" : "text-reject"}>
+                  <p className={bindingOk ? "text-pass" : "text-reject"}>
                     {bindingOk ? "Binding verified: the hook stores this processor, circuit, netlist hash and units." : "A policy is bound to this pool, but it is not the one on this page."}
                   </p>
                   <KV
@@ -557,13 +570,38 @@ function Publish() {
               )
             }
           />
+          {bound && !bindingOk && (
+            <li className="rounded-xl border border-reject-line bg-reject-soft px-5 py-4 text-sm" data-testid="binding-foreign">
+              <p className="font-semibold text-reject">
+                {bindForeign ? "✕ A different policy is already bound to this pool key" : "A policy is already bound to this pool key"}
+              </p>
+              <p className="mt-1 text-ink-2">Nothing was sent. The recorded binding is:</p>
+              <div className="mt-3">
+                <KV
+                  rows={[
+                    ["Creator", <Hash key="c" value={bound.creator} />],
+                    ["Processor / circuit", <span key="p" className="flex flex-wrap items-center gap-1"><Hash value={bound.processor} /> · #{bound.circuitId.toString()}</span>],
+                    ["Netlist hash", <Hash key="h" value={bound.netlistHash} />],
+                    ["Created", new Date(Number(bound.initTime) * 1000).toLocaleString()],
+                  ]}
+                />
+              </div>
+            </li>
+          )}
         </Stage>
 
         {/* 6. liquidity */}
-        <Stage n={6} title="Provide liquidity" done={false} current={current === 5} locked={!(bound && poolId)} lockedReason="Available once the pool exists (stage 5).">
-          {bound && poolId && (
-            <li className="rounded-xl border border-signal-line bg-signal-soft px-5 py-4 text-sm">
-              <p className="font-semibold text-signal">Pool created with a permanent policy</p>
+        <Stage
+          n={6}
+          title="Provide liquidity"
+          done={false}
+          current={current === 5}
+          locked={!(bindingOk && poolId)}
+          lockedReason={bound && !bindingOk ? "This pool exists, but not with the policy on this page, so it is not offered here." : "Available once the pool exists with this policy (stage 5)."}
+        >
+          {bindingOk && poolId && (
+            <li className="rounded-xl border border-pass-line bg-pass-soft px-5 py-4 text-sm">
+              <p className="font-semibold text-pass">Pool created with a permanent policy</p>
               <p className="mt-1 text-ink-2">
                 Add liquidity through Uniswap&apos;s PositionManager and trade through the Universal Router on the pool page, with the policy enforced on
                 every swap{net.isLocal ? " (and move local time forward)" : ""}.

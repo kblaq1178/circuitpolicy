@@ -32,14 +32,14 @@ function NetworkBanner() {
   const { network } = useWallet();
   if (!network.isLocal) {
     return (
-      <div className="border-b border-rule bg-info-soft px-4 py-1.5 text-center text-xs text-info" data-testid="network-banner">
-        <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-info align-middle" aria-hidden />
+      <div className="border-b border-rule bg-sunken px-4 py-1.5 text-center text-meta text-ink-2" data-testid="network-banner">
+        <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-ink-2 align-middle" aria-hidden />
         Reading live X Layer mainnet. {network.writesEnabled ? "Mainnet transactions are enabled." : "Transactions are disabled on mainnet in this build."}
       </div>
     );
   }
   return (
-    <div className="border-b border-amber-line bg-amber-soft px-4 py-1.5 text-center text-xs text-amber" data-testid="network-banner">
+    <div className="border-b border-amber-line bg-amber-soft px-4 py-1.5 text-center text-meta text-amber" data-testid="network-banner">
       <span className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-amber align-middle" aria-hidden />
       <strong className="font-semibold tracking-wide">LOCAL FORK</strong> — transactions go to an anvil fork of X Layer on this machine, never to mainnet.
     </div>
@@ -50,8 +50,14 @@ function TopBar() {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const active = (href: string) => !!path?.startsWith(href);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
-    <header className="sticky top-0 z-20 border-b border-rule bg-paper/90 backdrop-blur-md">
+    <header className="sticky top-0 z-20 border-b border-rule bg-paper/85 backdrop-blur-md backdrop-saturate-150">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
@@ -68,17 +74,23 @@ function TopBar() {
               href={n.href}
               aria-current={active(n.href) ? "page" : undefined}
               className={cx(
-                "relative rounded-md px-3 py-1.5 text-sm transition-colors",
+                "group relative rounded-md px-3 py-1.5 text-sm transition-colors duration-150",
                 active(n.href) ? "text-ink" : "text-ink-3 hover:text-ink",
               )}
             >
               {n.label}
-              {active(n.href) && <span aria-hidden className="absolute inset-x-3 -bottom-[13px] h-0.5 rounded-full bg-signal" />}
+              <span
+                aria-hidden
+                className={cx(
+                  "absolute inset-x-3 -bottom-[13px] h-px origin-left bg-ink transition-transform duration-300 ease-[var(--ease-out)]",
+                  active(n.href) ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100 group-hover:bg-ink-3",
+                )}
+              />
             </Link>
           ))}
         </nav>
         <button
-          className="ml-auto inline-flex min-h-9 items-center gap-2 rounded-md border border-rule-strong bg-raised px-3 py-1.5 text-sm text-ink lg:hidden"
+          className="press ml-auto inline-flex min-h-10 items-center gap-2 rounded-md border border-rule-strong bg-raised px-3 py-1.5 text-sm text-ink transition-colors duration-150 hover:border-ink-3 lg:hidden"
           aria-expanded={open}
           aria-controls="mobile-nav"
           onClick={() => setOpen(!open)}
@@ -98,7 +110,7 @@ function TopBar() {
         </div>
       </div>
       {open && (
-        <nav id="mobile-nav" aria-label="Primary mobile" className="border-t border-rule bg-paper px-4 pb-3 pt-2 lg:hidden">
+        <nav id="mobile-nav" aria-label="Primary mobile" className="menu-in border-t border-rule bg-paper px-4 pb-3 pt-2 lg:hidden">
           <ul className="grid grid-cols-1 gap-0.5 sm:grid-cols-2">
             {NAV.map((n) => (
               <li key={n.href}>
@@ -111,7 +123,7 @@ function TopBar() {
                     active(n.href) ? "bg-raised text-ink" : "text-ink-2 hover:bg-raised hover:text-ink",
                   )}
                 >
-                  <span aria-hidden className={cx("h-1.5 w-1.5 rounded-full", active(n.href) ? "bg-signal" : "bg-rule-strong")} />
+                  <span aria-hidden className={cx("h-1.5 w-1.5 rounded-full", active(n.href) ? "bg-ink" : "bg-rule-strong")} />
                   {n.label}
                 </Link>
               </li>
@@ -127,7 +139,7 @@ function TopBar() {
 export function BrandMark({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden="true" className="shrink-0">
-      <rect x="0.5" y="0.5" width="25" height="25" rx="6" fill="var(--signal)" />
+      <rect x="0.5" y="0.5" width="25" height="25" rx="6" fill="var(--ink)" />
       <path d="M3.5 9.5h4M3.5 16.5h4" stroke="var(--paper)" strokeWidth="1.6" strokeLinecap="round" />
       <path d="M7.5 6.5h5.5a6.5 6.5 0 0 1 0 13H7.5z" fill="none" stroke="var(--paper)" strokeWidth="1.8" strokeLinejoin="round" />
       <circle cx="21" cy="13" r="1.8" fill="none" stroke="var(--paper)" strokeWidth="1.5" />
@@ -142,7 +154,7 @@ function NetworkSelect() {
       <span className="sr-only">Network</span>
       <span
         aria-hidden
-        className={cx("pointer-events-none absolute left-2.5 h-2 w-2 rounded-full", network.isLocal ? "bg-amber" : "bg-info")}
+        className={cx("pointer-events-none absolute left-2.5 h-2 w-2 rounded-full", network.isLocal ? "bg-amber" : "bg-ink-2")}
       />
       <select
         data-testid="network-select"
@@ -190,7 +202,7 @@ function WalletControl() {
           title="Disconnect"
           data-testid="wallet-account"
         >
-          <span aria-hidden className={cx("h-2 w-2 rounded-full", wrongNet ? "bg-reject" : "bg-signal")} />
+          <span aria-hidden className={cx("h-2 w-2 rounded-full", wrongNet ? "bg-reject" : "bg-pass")} />
           {w.kind === "localDev" ? "anvil#0 " : ""}
           {w.account.slice(0, 6)}…{w.account.slice(-4)}
           <span className="text-ink-3">{walletNet?.isLocal ? "local" : w.walletChainId === 196 ? "X Layer" : `chain ${w.walletChainId}`}</span>
@@ -205,7 +217,7 @@ function WalletControl() {
         Connect
       </Button>
       {menu && (
-        <div className="absolute right-0 top-11 z-30 w-[min(18rem,calc(100vw-2rem))] rounded-lg border border-rule-strong bg-surface p-1.5 shadow-2xl shadow-black/50" role="menu">
+        <div className="menu-in absolute right-0 top-11 z-30 w-[min(18rem,calc(100vw-2rem))] rounded-lg border border-rule-strong bg-surface p-1.5 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)]" role="menu">
           <button
             role="menuitem"
             className="w-full rounded-md px-3 py-2.5 text-left text-sm hover:bg-raised disabled:opacity-50"

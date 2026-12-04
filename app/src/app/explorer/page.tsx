@@ -53,7 +53,7 @@ function PoolList() {
 
   return (
     <>
-      <PageHeader eyebrow="Pools" title="Pools and their bound policies">
+      <PageHeader title="Pools and their bound policies">
         {w.network.isLocal ? (
           <>
             Every pool created through the policy hook, read from the hook&apos;s <Mono>PolicyBound</Mono> events and the
@@ -111,7 +111,7 @@ function PoolList() {
           <div className="relative overflow-x-auto rounded-xl border border-rule bg-surface">
             <table className="w-full min-w-[880px] text-sm" data-testid="pool-table">
               <caption className="sr-only">Pools created through the policy hook on {w.network.label}</caption>
-              <thead className="border-b border-rule bg-sunken text-left font-mono text-[10.5px] uppercase tracking-wider text-ink-3">
+              <thead className="border-b border-rule bg-sunken text-left text-meta font-medium text-ink-3">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">Pair</th>
                   <th scope="col" className="px-4 py-3 font-medium">Pool id</th>
@@ -190,7 +190,7 @@ function PoolRow({ r, enrich }: { r: BoundPolicy; enrich: boolean }) {
           {m.hashOk !== undefined &&
             (m.hashOk && m.template ? <Badge tone="pass">✓ verified</Badge> : m.hashOk ? <Badge>custom circuit</Badge> : <Badge tone="fail">hash differs</Badge>)}
         </div>
-        <Mono className="text-[11px] text-ink-3">
+        <Mono className="text-meta text-ink-3">
           {r.processor.slice(0, 8)}… #{r.circuitId.toString()}
         </Mono>
       </td>
@@ -200,7 +200,7 @@ function PoolRow({ r, enrich }: { r: BoundPolicy; enrich: boolean }) {
       <td className="num px-4 py-3 text-ink-2">{new Date(Number(r.initTime) * 1000).toLocaleString()}</td>
       <td className="px-4 py-3">
         <div className="flex justify-end gap-1.5">
-          <Link href={`/explorer?pool=${r.poolId}`} className="rounded-md bg-signal px-2.5 py-1 text-xs font-medium text-paper hover:opacity-90" aria-label={`Trade in pool ${r.poolId.slice(0, 10)}`}>
+          <Link href={`/explorer?pool=${r.poolId}`} className="press group inline-flex min-h-9 items-center gap-1 rounded-md border border-rule-strong px-3 text-xs font-medium text-ink transition-colors duration-150 hover:border-ink-3 hover:bg-raised" aria-label={`Trade in pool ${r.poolId.slice(0, 10)}`}>
             Trade
           </Link>
           <Link href={`/inspect?processor=${r.processor}&circuit=${r.circuitId}`} className="rounded-md border border-rule-strong px-2.5 py-1 text-xs text-ink-2 hover:text-ink" aria-label={`Inspect the circuit of pool ${r.poolId.slice(0, 10)}`}>
@@ -303,7 +303,7 @@ function PoolDetail({ poolId }: { poolId: Hex }) {
         </span>
         <span className="font-mono text-xs text-ink-2">{poolId.slice(0, 10)}…</span>
       </nav>
-      <PageHeader eyebrow="Pool" title={tokens.length === 2 ? `${tokens[0].symbol} / ${tokens[1].symbol}` : "Pool"}>
+      <PageHeader title={tokens.length === 2 ? `${tokens[0].symbol} / ${tokens[1].symbol}` : "Pool"}>
         <div className="flex flex-wrap items-center gap-2">
           {cfg && <Badge tone="pass">✓ {TEMPLATES[cfg.params.template].name}</Badge>}
           {key && <Badge>{key.fee / 10000}% fee</Badge>}
@@ -320,7 +320,7 @@ function PoolDetail({ poolId }: { poolId: Hex }) {
           <Card title="Bound policy" aside={cfg ? <Badge tone="pass">verified</Badge> : <Badge tone="fail">unrecognised circuit</Badge>}>
             {cfg ? (
               <div className="space-y-1.5 text-[15px]" data-testid="pool-policy">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-signal">{TEMPLATES[cfg.params.template].name}</p>
+                <p className="text-meta font-medium text-ink-3">{TEMPLATES[cfg.params.template].name}</p>
                 {describe(cfg).map((t, i) => (
                   <p key={i} className={i ? "text-sm text-ink-2" : "text-ink"}>
                     {t}

@@ -1,45 +1,49 @@
 @import "tailwindcss";
 
 /*
-  CircuitPolicy design tokens — dark "obsidian + circuit lime" system.
-  Semantic names are kept so every component reads from one place:
-    paper   canvas            surface  cards / panels       sunken  inset wells, hover, code
-    ink     primary text      ink-2    body copy            ink-3   secondary / meta text (sage)
-    rule    hairlines         rule-strong  input borders
-    signal  circuit lime: the accent, and "allowed / verified" (always paired with a ✓ or a word, never colour alone)
-    reject  restrained coral: "rejected / failed"
-    amber   "local fork / unverified"
-    info    neutral-blue for "live mainnet read"
-  Contrast (WCAG 2, computed): on paper ink 17.5, ink-2 11.5, ink-3 6.0, lime 15.2, coral 8.3, amber 11.6, info 10.5;
-  on surface ink-3 5.4, coral 7.4; paper text on lime buttons 15.2. All pass AA (4.5:1) for body text.
+  CircuitPolicy design tokens: a black-and-white system.
+  The frame is neutral ink on near-black. Colour is reserved for meaning:
+    pass    green  "allowed / verified"  (always paired with a check glyph or a word, never colour alone)
+    reject  coral  "rejected / failed"   (always paired with a cross glyph or a word)
+    amber          "local fork" only
+  signal is the interface accent and is plain ink: primary buttons, active nav, focus, links.
+  info is kept as a neutral alias for "live mainnet read" (stated in words).
+  Contrast (WCAG 2, computed on paper #0a0a0a): ink 18.0, ink-2 11.5, ink-3 6.0 (5.7 on surface, 5.4 on raised),
+  pass 12.6, reject 8.6, amber 12.0; on their soft fills pass 11.1, reject 7.7, amber 10.4; paper on ink buttons 18.0.
+  All pass AA for body text.
 */
 :root {
-  --paper: #0c100e;
-  --surface: #151d19;
-  --raised: #1a241f;
-  --sunken: #101512;
-  --ink: #f4f5ef;
-  --ink-2: #c2cbc5;
-  --ink-3: #85948c;
-  --rule: #233029;
-  --rule-strong: #34443b;
-  --signal: #c6f568;
-  --signal-soft: #1c2714;
-  --signal-line: #4a5e26;
+  --paper: #0a0a0a;
+  --surface: #111111;
+  --raised: #181818;
+  --sunken: #0d0d0d;
+  --ink: #f4f4f1;
+  --ink-2: #c6c6c1;
+  --ink-3: #8e8e89;
+  --rule: #222222;
+  --rule-strong: #353535;
+  --signal: #f4f4f1;
+  --signal-hover: #d9d9d4;
+  --signal-soft: #1a1a1a;
+  --signal-line: #4a4a47;
+  --pass: #8ee0a6;
+  --pass-soft: #0e1d13;
+  --pass-line: #2b5537;
   --reject: #f2907f;
-  --reject-soft: #2a1916;
+  --reject-soft: #241311;
   --reject-line: #6b3a31;
   --amber: #f0c36a;
-  --amber-soft: #261f10;
+  --amber-soft: #211a0b;
   --amber-line: #5c4a1f;
-  --info: #9fc4ea;
-  --info-soft: #14202b;
-  --focus: #c6f568;
-  /* circuit input lanes (data colours, used only in the circuit diagram legend and wires) */
-  --lane-size: #9fc4ea;
-  --lane-dir: #c8a9ef;
-  --lane-type: #f0c36a;
-  --lane-time: #7fdcc0;
+  --info: #c6c6c1;
+  --info-soft: #141414;
+  --focus: #f4f4f1;
+  /* circuit input lanes: neutral tones plus dash patterns in the diagram, never hue */
+  --lane-size: #e4e4df;
+  --lane-dir: #b0b0ab;
+  --lane-type: #8e8e89;
+  --lane-time: #cfcfca;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   color-scheme: dark;
 }
 
@@ -56,6 +60,10 @@
   --color-signal: var(--signal);
   --color-signal-soft: var(--signal-soft);
   --color-signal-line: var(--signal-line);
+  --color-signal-hover: var(--signal-hover);
+  --color-pass: var(--pass);
+  --color-pass-soft: var(--pass-soft);
+  --color-pass-line: var(--pass-line);
   --color-reject: var(--reject);
   --color-reject-soft: var(--reject-soft);
   --color-reject-line: var(--reject-line);
@@ -68,21 +76,44 @@
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --font-display: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* type roles: meta 12, small 13, body 15/16, lead 18, title 20, h2 32, display 64 */
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.45;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.5;
+  --text-lead: 1.125rem;
+  --text-lead--line-height: 1.6;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.35;
+  --text-h2: clamp(1.625rem, 1.2rem + 1.4vw, 2.25rem);
+  --text-h2--line-height: 1.12;
+  --text-display: clamp(2.5rem, 1.5rem + 3.2vw, 3.875rem);
+  --text-display--line-height: 1;
 }
 
 html {
   background: var(--paper);
   color: var(--ink);
+  scrollbar-color: var(--rule-strong) var(--paper);
 }
 
 body {
   font-family: var(--font-sans);
-  font-feature-settings: "tnum";
+  font-feature-settings: "tnum", "ss01";
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+p, li, dd, figcaption {
+  text-wrap: pretty;
 }
 
 ::selection {
-  background: var(--signal);
+  background: var(--ink);
   color: var(--paper);
 }
 
@@ -92,17 +123,23 @@ body {
   border-radius: 4px;
 }
 
+a {
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
 /* native form controls on the dark canvas */
 select option {
   background: var(--surface);
   color: var(--ink);
 }
-input[type="range"] {
-  accent-color: var(--signal);
-}
+input[type="range"],
 input[type="radio"],
 input[type="checkbox"] {
-  accent-color: var(--signal);
+  accent-color: var(--ink);
+}
+input {
+  caret-color: var(--ink);
 }
 
 .num {
@@ -114,18 +151,157 @@ input[type="checkbox"] {
   overflow-wrap: anywhere;
 }
 
-/* faint circuit grid used once, behind the landing hero */
-.trace-grid {
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--rule) 55%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--rule) 55%, transparent) 1px, transparent 1px);
-  background-size: 32px 32px;
-  mask-image: radial-gradient(ellipse at 30% 40%, black 10%, transparent 70%);
+/* ---------------------------------------------------------------------------
+   Motion. Everything below is visible by default; movement is added only when
+   the visitor has no reduced-motion preference (and, for reveals, only after
+   the script has marked the page as motion-ready).
+--------------------------------------------------------------------------- */
+
+/* Circuit propagation: colour changes ripple through the netlist by logic depth.
+   Colour and opacity carry meaning, so they still change under reduced motion (without the ripple). */
+.propagate {
+  transition-property: stroke, stroke-opacity, stroke-width, fill;
+  transition-duration: 180ms;
+  transition-timing-function: var(--ease-out);
+}
+
+/* Pressed feedback on small controls */
+.press:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Arrow nudge: hovering a link moves its arrow, never the link itself */
+.nudge {
+  display: inline-block;
+  transition: transform 220ms var(--ease-out);
+}
+:where(a, button):hover > .nudge,
+:where(a, button):focus-visible > .nudge,
+.group:hover .nudge {
+  transform: translateX(3px);
+}
+
+/* Verdict change: the decision block settles in */
+@keyframes verdict-in {
+  from {
+    opacity: 0.75;
+    transform: translateY(3px);
+  }
+}
+.verdict-in {
+  animation: verdict-in 260ms var(--ease-out);
+}
+.verdict-in .verdict-mark {
+  animation: mark-in 320ms var(--ease-out);
+}
+@keyframes mark-in {
+  from {
+    transform: scale(0.7) rotate(-8deg);
+    opacity: 0;
+  }
+}
+
+@keyframes out-pulse {
+  0% {
+    r: 5.5;
+  }
+  40% {
+    r: 8;
+  }
+  100% {
+    r: 5.5;
+  }
+}
+.out-pulse {
+  animation: out-pulse 420ms var(--ease-out) both;
+}
+
+/* Menus open from their trigger */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.menu-in {
+  animation: menu-in 200ms var(--ease-out);
+}
+
+/* Copy feedback */
+@keyframes tick-in {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+}
+.tick-in {
+  animation: tick-in 160ms var(--ease-out);
+}
+
+/* Scroll reveals: a trace wipe for headings, a rise for groups, a short stagger for lists.
+   Hidden states apply only under html[data-motion="on"], which the RevealObserver sets after
+   marking everything already on screen as revealed, so nothing that was visible disappears. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-motion="on"] [data-reveal]:not([data-revealed]) {
+    opacity: 0;
+  }
+  html[data-motion="on"] [data-reveal="rise"]:not([data-revealed]) {
+    transform: translateY(18px);
+  }
+  html[data-motion="on"] [data-reveal="trace"]:not([data-revealed]) {
+    clip-path: inset(0 100% 0 0);
+    transform: translateX(-6px);
+  }
+  html[data-motion="on"] [data-reveal="list"]:not([data-revealed]) > * {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  html[data-motion="on"] [data-reveal="list"]:not([data-revealed]) {
+    opacity: 1;
+  }
+  /* explicit end value: clip-path cannot interpolate to "none" */
+  html[data-motion="on"] [data-reveal="trace"][data-revealed] {
+    clip-path: inset(0 0 0 0);
+  }
+  [data-reveal="rise"][data-revealed],
+  [data-reveal="trace"][data-revealed] {
+    transition:
+      opacity 420ms var(--ease-out),
+      transform 480ms var(--ease-out),
+      clip-path 560ms var(--ease-out);
+  }
+  [data-reveal="list"][data-revealed] > * {
+    transition:
+      opacity 400ms var(--ease-out),
+      transform 460ms var(--ease-out);
+    transition-delay: calc(min(var(--i, 0), 5) * 60ms);
+  }
+}
+
+@media print {
+  [data-reveal],
+  [data-reveal] > * {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-    transition: none !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .propagate {
+    transition-delay: 0ms !important;
+    transition-duration: 120ms;
+  }
+  .nudge,
+  .press:active:not(:disabled) {
+    transform: none !important;
   }
 }

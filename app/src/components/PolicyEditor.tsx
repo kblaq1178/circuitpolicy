@@ -119,6 +119,7 @@ export function PolicyEditor({ cfg, onChange, issues }: { cfg: PolicyConfig; onC
 
 function TokenUnits({ cfg, onChange, err }: { cfg: PolicyConfig; onChange: (c: PolicyConfig) => void; err: (f: string) => string | undefined }) {
   const { network, local } = useWallet();
+  const placeholder = cfg.token0.symbol === "TOKEN0" || cfg.token1.symbol === "TOKEN1";
   const side = (n: "token0" | "token1", s: TokenSide) => {
     const set = (patch: Partial<TokenSide>) => onChange({ ...cfg, [n]: { ...s, ...patch } });
     return (
@@ -148,19 +149,27 @@ function TokenUnits({ cfg, onChange, err }: { cfg: PolicyConfig; onChange: (c: P
       </div>
       <TokenLoader cfg={cfg} onChange={onChange} />
       {network.isLocal && local && (
-        <Button
-          variant="ghost"
-          className="mt-2 h-auto px-0 text-left text-xs text-ink-3 hover:bg-transparent hover:text-signal"
-          onClick={() =>
-            onChange({
-              ...cfg,
-              token0: { symbol: "LAUNCH", decimals: 18, unit: "1" },
-              token1: { symbol: "dUSD", decimals: 6, unit: "0.05" },
-            })
-          }
-        >
-          Use the local demo tokens (1 unit = 1 LAUNCH or 0.05 dUSD, about equal value at 0.05 dUSD per LAUNCH)
-        </Button>
+        <div className={cx("mt-3 flex flex-col gap-2", placeholder && "rounded-md border border-rule-strong bg-raised p-3")}>
+          {placeholder && (
+            <p className="text-xs leading-relaxed text-ink-2">
+              TOKEN0 and TOKEN1 are placeholders. Publish &amp; Bind checks decimals against the real token contracts, so use the fork&apos;s demo
+              tokens or load your own above.
+            </p>
+          )}
+          <Button
+            variant={placeholder ? "secondary" : "ghost"}
+            className={cx("h-auto text-left text-xs", !placeholder && "px-0 text-ink-3 hover:bg-transparent hover:text-ink")}
+            onClick={() =>
+              onChange({
+                ...cfg,
+                token0: { symbol: "LAUNCH", decimals: 18, unit: "1" },
+                token1: { symbol: "dUSD", decimals: 6, unit: "0.05" },
+              })
+            }
+          >
+            Use the local demo tokens (1 unit = 1 LAUNCH or 0.05 dUSD, about equal value at 0.05 dUSD per LAUNCH)
+          </Button>
+        </div>
       )}
     </fieldset>
   );
@@ -232,7 +241,7 @@ function TokenLoader({ cfg, onChange }: { cfg: PolicyConfig; onChange: (c: Polic
                     <td className="num px-3 py-2 text-ink-2">
                       {cfg[n].symbol} · {cfg[n].decimals} dec
                     </td>
-                    <td className={cx("num px-3 py-2", same ? "text-signal" : "text-amber")}>
+                    <td className={cx("num px-3 py-2", same ? "text-pass" : "text-reject")}>
                       {read[n].symbol} · {read[n].decimals} dec {same ? "✓" : "≠"}
                     </td>
                   </tr>
@@ -243,7 +252,7 @@ function TokenLoader({ cfg, onChange }: { cfg: PolicyConfig; onChange: (c: Polic
           <div className="border-t border-rule px-3 py-2.5 text-xs">
             {differs ? (
               <>
-                <p className="text-amber">
+                <p className="text-reject">
                   The policy&apos;s token metadata differs from the contracts. Decimals decide what one policy unit means, so Publish &amp; Bind will not
                   create the pool while they differ.
                 </p>
@@ -266,7 +275,7 @@ function TokenLoader({ cfg, onChange }: { cfg: PolicyConfig; onChange: (c: Polic
                 <p className="mt-1.5 text-ink-3">Units and caps stay as you set them.</p>
               </>
             ) : (
-              <p className="text-signal">The policy&apos;s symbols and decimals match both contracts.</p>
+              <p className="text-pass">The policy&apos;s symbols and decimals match both contracts.</p>
             )}
           </div>
         </div>
