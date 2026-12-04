@@ -19,7 +19,8 @@ const ZOOMS = [1, 1.5, 2, 3];
  * With `values` (from a local simulation) wires and gates carrying 1 are lit and the output shows the decision.
  * Zoom widens the drawing; the frame scrolls to pan.
  */
-export function CircuitDiagram({ netlist, nIn, values, height = 340 }: { netlist: Uint8Array; nIn: number; values?: boolean[]; height?: number }) {
+/** compact: a shorter drawing (aspect 0.3) without the zoom controls and gate list, for small previews. */
+export function CircuitDiagram({ netlist, nIn, values, height = 340, compact = false }: { netlist: Uint8Array; nIn: number; values?: boolean[]; height?: number; compact?: boolean }) {
   const descId = useId();
   const [zoom, setZoom] = useState(0);
   const layout = useMemo(() => {
@@ -31,7 +32,7 @@ export function CircuitDiagram({ netlist, nIn, values, height = 340 }: { netlist
     for (const g of gates) cols[d[g.node]].push(g.node);
     const W = Math.max(520, maxDepth * 20 + 150);
     const fs = Math.max(11, Math.round(W / 70));
-    const H = Math.max(height, Math.round(W * 0.46));
+    const H = compact ? Math.round(W * 0.3) : Math.max(height, Math.round(W * 0.46));
     const left = 40 + fs * 7;
     const pos = new Map<number, [number, number]>();
     cols.forEach((nodes, c) => {
@@ -51,7 +52,7 @@ export function CircuitDiagram({ netlist, nIn, values, height = 340 }: { netlist
     }
     const perDepth = cols.slice(1).map((c) => c.length);
     return { gates, pos, W, H, maxDepth, fs, groups, perDepth, d };
-  }, [netlist, nIn, height]);
+  }, [netlist, nIn, height, compact]);
 
   const { gates, pos, W, H, fs, groups, d: depth } = layout;
   // Propagation: a change ripples left to right, one logic level at a time (capped so the whole sweep stays under ~0.5s).
@@ -86,6 +87,7 @@ export function CircuitDiagram({ netlist, nIn, values, height = 340 }: { netlist
             </li>
           )}
         </ul>
+        {!compact && (
         <div className="ml-auto flex items-center gap-1" role="group" aria-label="Zoom">
           <button type="button" className="press h-9 w-9 rounded-md border border-rule-strong text-ink-2 transition-colors duration-150 hover:border-ink-3 hover:text-ink disabled:opacity-40" onClick={() => setZoom(Math.max(0, zoom - 1))} disabled={zoom === 0} aria-label="Zoom out">
             −
@@ -97,6 +99,7 @@ export function CircuitDiagram({ netlist, nIn, values, height = 340 }: { netlist
             +
           </button>
         </div>
+        )}
       </div>
       <div className={cx("overflow-auto", zoom > 0 && "max-h-[520px]")} tabIndex={zoom > 0 ? 0 : undefined} aria-label={zoom > 0 ? "Circuit diagram, scroll to pan" : undefined}>
         <svg
@@ -214,6 +217,7 @@ export function CircuitDiagram({ netlist, nIn, values, height = 340 }: { netlist
           {nIn} inputs · {gates.length} NAND gates · depth {layout.maxDepth} · 1 output
           {values ? ` · ${lit} gates carry 1` : ""}. Columns are logic depth; the last gate is the output.
         </p>
+        {!compact && (
         <details className="mt-1.5">
           <summary className="cursor-pointer select-none text-ink-2 hover:text-ink">Gate list ({gates.length})</summary>
           <p className="mt-2 text-ink-3">
@@ -227,6 +231,7 @@ export function CircuitDiagram({ netlist, nIn, values, height = 340 }: { netlist
             ))}
           </ol>
         </details>
+        )}
       </figcaption>
     </figure>
   );

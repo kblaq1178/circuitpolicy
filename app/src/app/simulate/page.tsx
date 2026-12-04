@@ -102,11 +102,11 @@ function Simulator() {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
       <div className="flex min-w-0 flex-col gap-6">
         <Card title="Swap conditions">
           <div className="grid grid-cols-1 gap-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
               <Field label="Direction" htmlFor="sim-dir">
                 <select id="sim-dir" className={inputCls} value={zeroForOne ? "1" : "0"} onChange={(e) => setZf(e.target.value === "1")} data-testid="sim-dir">
                   <option value="1">

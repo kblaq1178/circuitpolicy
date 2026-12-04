@@ -37,8 +37,8 @@ export default function Home() {
     <div className="flex flex-col">
       <RevealObserver />
       {/* hero: start-aligned copy beside the live circuit */}
-      <section className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:gap-12 xl:gap-16">
-        <div className="min-w-0 lg:pt-6">
+      <section className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,31rem)] lg:items-center lg:gap-12 xl:gap-16">
+        <div className="min-w-0">
           <h1 className="text-display font-semibold tracking-[-0.04em] text-ink">
             Define the rules.
             <br />
@@ -65,7 +65,7 @@ export default function Home() {
       </section>
 
       {/* problem */}
-      <section aria-labelledby="problem" className="mt-32 grid grid-cols-1 gap-x-16 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+      <section aria-labelledby="problem" className="mt-20 grid grid-cols-1 gap-x-16 gap-y-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
         <h2 id="problem" data-reveal="trace" className="text-h2 font-semibold tracking-[-0.03em] text-ink">
           Launch rules are hard to check.
         </h2>
@@ -214,9 +214,14 @@ export default function Home() {
         <ul data-reveal="list" className="max-w-[64ch] space-y-4 text-[15px] leading-relaxed text-ink-2">
           <Disclosure strong>
             <strong className="text-ink">Nothing here has been audited.</strong>{" "}
-            {MAINNET_HOOK
-              ? `The hook is deployed on X Layer mainnet at ${MAINNET_HOOK} as a small, unaudited demonstration; keep any liquidity at demonstration size.`
-              : "The hook is not deployed on X Layer mainnet; the demo runs on a local fork."}
+            {MAINNET_HOOK ? (
+              <>
+                The hook is deployed on X Layer mainnet at <span className="hex-wrap font-mono text-[0.92em]">{MAINNET_HOOK}</span> as a small,
+                unaudited demonstration; keep any liquidity at demonstration size.
+              </>
+            ) : (
+              "The hook is not deployed on X Layer mainnet; the demo runs on a local fork."
+            )}
           </Disclosure>
           <Disclosure>
             The TapeOut factory is an upgradeable proxy owned by a 3-of-5 Safe. It answers <code className="font-mono text-sm text-ink">isCPU</code>{" "}
@@ -301,7 +306,7 @@ function Disclosure({ children, strong }: { children: ReactNode; strong?: boolea
   return (
     <li className="flex gap-3.5">
       <span aria-hidden className={`mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full ${strong ? "bg-ink" : "bg-ink-3"}`} />
-      <span>{children}</span>
+      <span className="min-w-0">{children}</span>
     </li>
   );
 }

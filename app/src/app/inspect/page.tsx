@@ -130,8 +130,12 @@ function Inspector() {
       )}
 
       {c && (
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <Card title="On-chain data" aside={<Badge tone={network.isLocal ? "local" : "info"}>{network.isLocal ? "local fork read" : "live mainnet read"}</Badge>}>
+        // Two independent column stacks on desktop, so no panel stretches to its neighbour's height:
+        // on-chain data + expected policy | verification + circuit. On narrow screens the stacks dissolve
+        // (display: contents) and `order` sets the reading order: data, verification, circuit, policy.
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+          <Card className="order-1 lg:order-none" title="On-chain data" aside={<Badge tone={network.isLocal ? "local" : "info"}>{network.isLocal ? "local fork read" : "live mainnet read"}</Badge>}>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat label="Gates" value={<span data-testid="insp-gates">{c.gates}</span>} />
               <Stat label="Inputs" value={c.nIn} />
@@ -150,19 +154,24 @@ function Inspector() {
                 ]}
               />
             </div>
-            {c.nOut === 1 && c.gates <= 1500 && (
-              <div className="mt-5">
-                <CircuitDiagram netlist={c.netlist} nIn={c.nIn} height={260} />
-              </div>
-            )}
             <details className="mt-4 rounded-lg border border-rule px-3 py-2">
               <summary className="cursor-pointer text-xs text-ink-2 hover:text-ink">Netlist bytes ({c.netlist.length})</summary>
               <pre className="hex-wrap mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded bg-sunken p-3 font-mono text-meta text-ink-2">{netlistHex(c.netlist)}</pre>
             </details>
           </Card>
+          <Card className="order-4 lg:order-none" title="Expected policy">
+            {!hasExpected && <p className="mb-3 text-xs text-ink-3">Set the template and parameters you were told this circuit implements.</p>}
+            <PolicyEditor cfg={cfg} onChange={setCfg} issues={issues} />
+            {compiled && (
+              <p className="mt-3 text-xs text-ink-3">
+                Regenerated: <span className="num">{compiled.gates}</span> gates, hash <Mono>{netlistHash(compiled.netlist).slice(0, 18)}…</Mono>
+              </p>
+            )}
+          </Card>
+          </div>
 
-          <div className="flex min-w-0 flex-col gap-6">
-            <Card title="Verification">
+          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+            <Card className="order-2 lg:order-none" title="Verification">
               <ul className="space-y-2.5 text-sm" data-testid="verification">
                 <Check ok={c.isTapeOutProcessor} label="Processor is recognised by the TapeOut factory (isCPU)" />
                 <Check ok={!!hookCompatible} label="Usable as a pool policy: 1 output, no state, ≤ 34 inputs, ≤ 1,000 gates" />
@@ -225,15 +234,11 @@ function Inspector() {
                 compare with the output of <Mono>forge test --match-test test_p5_09</Mono> for the same parameters.
               </p>
             </Card>
-            <Card title="Expected policy">
-              {!hasExpected && <p className="mb-3 text-xs text-ink-3">Set the template and parameters you were told this circuit implements.</p>}
-              <PolicyEditor cfg={cfg} onChange={setCfg} issues={issues} />
-              {compiled && (
-                <p className="mt-3 text-xs text-ink-3">
-                  Regenerated: <span className="num">{compiled.gates}</span> gates, hash <Mono>{netlistHash(compiled.netlist).slice(0, 18)}…</Mono>
-                </p>
-              )}
-            </Card>
+            {c.nOut === 1 && c.gates <= 1500 && (
+              <div className="order-3 min-w-0 lg:order-none">
+                <CircuitDiagram netlist={c.netlist} nIn={c.nIn} height={260} />
+              </div>
+            )}
           </div>
         </div>
       )}

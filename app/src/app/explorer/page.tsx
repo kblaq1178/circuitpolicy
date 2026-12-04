@@ -203,7 +203,7 @@ function PoolRow({ r, enrich }: { r: BoundPolicy; enrich: boolean }) {
           <Link href={`/explorer?pool=${r.poolId}`} className="press group inline-flex min-h-9 items-center gap-1 rounded-md border border-rule-strong px-3 text-xs font-medium text-ink transition-colors duration-150 hover:border-ink-3 hover:bg-raised" aria-label={`Trade in pool ${r.poolId.slice(0, 10)}`}>
             Trade
           </Link>
-          <Link href={`/inspect?processor=${r.processor}&circuit=${r.circuitId}`} className="rounded-md border border-rule-strong px-2.5 py-1 text-xs text-ink-2 hover:text-ink" aria-label={`Inspect the circuit of pool ${r.poolId.slice(0, 10)}`}>
+          <Link href={`/inspect?processor=${r.processor}&circuit=${r.circuitId}`} className="press inline-flex min-h-9 items-center rounded-md border border-rule-strong px-3 text-xs font-medium text-ink-2 transition-colors duration-150 hover:border-ink-3 hover:bg-raised hover:text-ink" aria-label={`Inspect the circuit of pool ${r.poolId.slice(0, 10)}`}>
             Inspect
           </Link>
         </div>
@@ -315,7 +315,7 @@ function PoolDetail({ poolId }: { poolId: Hex }) {
           )}
         </div>
       </PageHeader>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <Card title="Bound policy" aside={cfg ? <Badge tone="pass">verified</Badge> : <Badge tone="fail">unrecognised circuit</Badge>}>
             {cfg ? (

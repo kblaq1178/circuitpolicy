@@ -262,7 +262,7 @@ function Footer() {
           <p>CircuitPolicy is unaudited research software. No production security is claimed. Measured results come from a local X Layer fork unless explicitly marked live.</p>
           <p>Uses TapeOut circuits on X Layer and the Uniswap v4 PoolManager. Not affiliated with OKX, TapeOut or Uniswap Labs.</p>
         </div>
-        <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 md:flex-col md:items-end">
+        <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 md:justify-end md:pt-0.5">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className="hover:text-ink">
               {n.short}

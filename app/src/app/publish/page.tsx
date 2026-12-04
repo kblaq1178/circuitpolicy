@@ -219,7 +219,7 @@ function Publish() {
   const tapeoutFee = s.tapeoutFee !== undefined ? `${formatEther(s.tapeoutFee)} OKB` : undefined;
 
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
       <aside className="flex min-w-0 flex-col gap-6 lg:sticky lg:top-20 lg:self-start">
         <nav aria-label="Progress" className="rounded-xl border border-rule bg-surface p-4">
           <p className="mb-3 text-meta font-medium text-ink-3">Progress</p>

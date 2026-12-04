@@ -29,7 +29,7 @@ function Studio() {
   const text = issues.length ? [] : describe(cfg);
   const tpl = TEMPLATES[cfg.params.template];
   return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <Card title="Parameters" aside={<span className="text-meta text-ink-3">{tpl.name}</span>}>
         <PolicyEditor cfg={cfg} onChange={setCfg} issues={issues} />
       </Card>
@@ -87,9 +87,6 @@ function Studio() {
               <span className="text-ink-3">Netlist hash</span>
               <Hash value={netlistHash(compiled.netlist)} />
             </div>
-            <div className="mt-5">
-              <CircuitDiagram netlist={compiled.netlist} nIn={compiled.nIn} />
-            </div>
             <details className="mt-4 rounded-lg border border-rule px-3 py-2">
               <summary className="cursor-pointer text-xs text-ink-2 hover:text-ink">Input encoding</summary>
               <ul className="mt-2 space-y-1 text-xs text-ink-3">
@@ -112,6 +109,13 @@ function Studio() {
           </Card>
         )}
       </div>
+
+      {/* The drawing spans both columns: it gets the width it needs, and the two columns above stay level. */}
+      {compiled && (
+        <div className="min-w-0 lg:col-span-2">
+          <CircuitDiagram netlist={compiled.netlist} nIn={compiled.nIn} />
+        </div>
+      )}
     </div>
   );
 }

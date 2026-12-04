@@ -47,7 +47,7 @@ export function LandingCircuit() {
       </ul>
 
       <div className="mt-4">
-        <CircuitDiagram netlist={c.netlist} nIn={c.nIn} values={sim.values} height={260} />
+        <CircuitDiagram netlist={c.netlist} nIn={c.nIn} values={sim.values} compact />
       </div>
       <p className="mt-3 text-meta text-ink-3">
         A local simulation of the actual {c.gates}-gate netlist the compiler publishes.{" "}
