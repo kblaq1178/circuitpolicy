@@ -19,3 +19,6 @@ deployments/fork-baseline.json
 
 # design-review working files (not published)
 .impeccable/
+
+# short-lived mainnet transaction files written by scripts\step2-buy-bem.ps1 (deadline embedded)
+deployments/mainnet/*.tx.json
