@@ -215,3 +215,44 @@ cd ..; forge test --match-test test_p5_10 -vv   # reverse direction (reads app/t
 ```
 If the public RPC cannot serve block 77,561,888:
 `$env:FORK_BLOCK = (cast block-number --rpc-url https://rpc.xlayer.tech) - 5`
+
+## 7. Phase 6A — Scope B evidence (2026-12-04, LOCAL fork of X Layer at block 77,561,888; not mainnet)
+
+**Official periphery** (addresses in `MAINNET-PLAN.md` §0): code present on mainnet and on the fork, identical
+bytecode; `PositionManager.poolManager()/permit2()` and every router's `poolManager()` point at the canonical
+PoolManager / Permit2. Universal Router 0xDa00… accepts only the v1 single-swap layout; 2.1.1 and 2.1.2 only the v2
+layout (`minHopPriceX36`); a wrong layout reverts with empty data. The app uses **2.1.2 + v2**.
+
+**Forge** `test/TapeOutScopeB.t.sol` (11/11): real TapeOut publication, `bindAndInitialize`, Permit2, PositionManager
+mint (position NFT owned by the LP, no custody), allowed/rejected swaps with balances unchanged on rejection,
+Launch Guard before/after the window, 18/6-decimal tokens, exact-output measured in output units, Quoter = execution
+and surfaces the policy error, slippage (V4TooLittleReceived / V4TooMuchRequested), deadlines
+(TransactionDeadlinePassed / DeadlinePassed), mint cap (MaximumAmountExceeded), decrease + take + burn, direct
+initialize still blocked.
+
+**App library against the fork** `app/test/integration/uniswap.fork.test.ts` (9/9, second run; the first run had 3
+HTTP timeouts on `eth_sendTransaction` and no assertion failure). Mint pulls exactly the amounts computed by the
+TypeScript port; swap output equals the Quoter; rejected swap not broadcast (nonce unchanged); slippage both ways;
+deadline on router and PositionManager; Launch Guard after the window; remove half within minimums, a too-high
+minimum refused, remove + burn.
+
+**Browser, injected wallet** `app/e2e/scopeb.spec.ts`: an EIP-1193 `window.ethereum` that signs every transaction
+(`eth_signTransaction` by anvil's public test account #0, then `eth_sendRawTransaction`); no key in source. The
+app's injected-wallet code path is exercised; there is no human confirmation dialog, so a manual run with a real
+wallet extension remains to be done. Passed on the 4th run; runs 1–3 each failed at a different, later point, all
+test-side (completed steps unmount and a time-advance race), with the app behaving correctly in each (verified from
+the page snapshots). Timeline of the passing run (`logs/scopeb-browser-run4.log`):
+
+| t | Event |
+|---|---|
+| 6 s | pool page loaded, browser wallet connected |
+| 42 s | 50 LAUNCH sold: quote → ERC-20 approve → Permit2 approve → Universal Router swap; deltas from the receipt |
+| 48 s | 500 LAUNCH rejected by the circuit at the quote; no swap step offered; nonce and balances unchanged |
+| 97 s | full-range liquidity: 4 approvals + PositionManager mint; NFT #24886 owner = wallet, liquidity verified |
+| 133 s | swap reviewed with a 1-minute deadline, 2 minutes of chain time passed, *Sign & send* → re-simulation: "Deadline passed", not broadcast (nonce unchanged) |
+| 147 s | remove 100 % + burn: tokens returned, NFT gone |
+| 173 s | time advanced past tMin: 500 executed, 6,000 rejected |
+
+14 wallet-signed transactions, all status 1 (`logs/scopeb-browser-evidence.json`). Gas: ERC-20 approve ≈ 46k,
+Permit2 approve ≈ 48k, PositionManager mint 340,991, remove + burn 139,345, Universal Router swap with circuit
+evaluation ≈ 502k–519k.

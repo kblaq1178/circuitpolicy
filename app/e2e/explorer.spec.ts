@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { connectLocal, forkAvailable, resetFork } from "./helpers";
+import { connectLocal, executeSwap, forkAvailable, quoteSwap, resetFork } from "./helpers";
 
 /**
  * Pool Explorer in isolation, against the seeded LOCAL fixture pool (script/SeedFixture.s.sol): no publishing
@@ -36,32 +36,23 @@ test.describe("Pool Explorer (local fork fixture)", () => {
     mark("pool page loaded");
 
     await connectLocal(page);
-    await page.getByTestId("enf-amount").fill("50");
-    await page.getByTestId("enf-swap").click();
-    await expect(page.getByTestId("enf-result")).toHaveAttribute("data-allow", "true", { timeout: 30_000 });
-    await expect(page.getByTestId("enf-result")).toContainText("Swap executed");
+    await executeSwap(page, "50");
     mark("50 LAUNCH executed");
 
-    await page.getByTestId("enf-amount").fill("500");
-    await page.getByTestId("enf-swap").click();
-    await expect(page.getByTestId("enf-result")).toHaveAttribute("data-allow", "false", { timeout: 30_000 });
+    expect(await quoteSwap(page, "500")).toBe("false");
     await expect(page.getByTestId("enf-result")).toContainText("SwapRejectedByPolicy");
     mark("500 LAUNCH rejected (not broadcast)");
 
     // The fixture pool's age is unknown (fork time keeps running), so read the minute before and after.
     // the page formats with toLocaleString ("10,082"): strip separators before parsing
-    const minuteNow = async () => Number((await page.getByText(/Expected at minute [\d,]+/).innerText()).match(/minute ([\d,]+)/)![1].replace(/,/g, ""));
+    const minuteNow = async () => Number((await page.getByText(/at minute [\d,]+/).innerText()).match(/minute ([\d,]+)/)![1].replace(/,/g, ""));
     const before = await minuteNow();
     await page.getByLabel("Minutes to advance").fill(String(tMin + 1));
     await page.getByTestId("enf-warp").click();
     await expect.poll(minuteNow, { timeout: 30_000 }).toBeGreaterThanOrEqual(before + tMin + 1);
     expect(await minuteNow()).toBeGreaterThan(tMin); // past the launch window
-    await page.getByTestId("enf-amount").fill("500");
-    await page.getByTestId("enf-swap").click();
-    await expect(page.getByTestId("enf-result")).toHaveAttribute("data-allow", "true", { timeout: 30_000 });
-    await page.getByTestId("enf-amount").fill("6000");
-    await page.getByTestId("enf-check").click();
-    await expect(page.getByTestId("enf-result")).toHaveAttribute("data-allow", "false", { timeout: 30_000 });
+    await executeSwap(page, "500");
+    expect(await quoteSwap(page, "6000")).toBe("false");
     mark(`after the ${tMin}-minute window: 500 executed, 6000 rejected`);
 
     await page.getByRole("link", { name: "Inspect circuit" }).click();

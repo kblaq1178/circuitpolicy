@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { formatUnits, isAddress, parseUnits, type Address } from "viem";
+import { formatUnits, isAddress, type Address } from "viem";
 import { TxStep } from "@/components/TxStep";
 import { Badge, Button, Card, Field, Hash, KV, Notice, PageHeader, inputCls } from "@/components/ui";
-import { circuitsAbi, erc20Abi, factoryAbi, hookAbi, liquidityRouterAbi, transistorsAbi } from "@/lib/abis";
+import { circuitsAbi, erc20Abi, factoryAbi, hookAbi, transistorsAbi } from "@/lib/abis";
 import { ADDR, explorerAddress } from "@/lib/chains";
 import { bytesEqual, netlistHash, netlistHex } from "@/lib/netlist";
 import { explainError, poolIdOf, publicClient, readCircuit, readPolicy, withRetry, type BoundPolicy, type PoolKey } from "@/lib/onchain";
-import { FEE_TIERS, fullRangeTicks, priceToSqrtX96 } from "@/lib/pool";
+import { FEE_TIERS, priceToSqrtX96 } from "@/lib/pool";
 import { describe, unitRaw } from "@/lib/policy";
 import { usePolicyQuery } from "@/lib/usePolicyQuery";
 import { useHookAddress, useWallet } from "@/lib/wallet";
@@ -62,7 +62,6 @@ function Publish() {
   const [price, setPrice] = useState("0.05");
   const [tokCheck, setTokCheck] = useState<{ ok: boolean; msg: string }>();
   const [bound, setBound] = useState<BoundPolicy>();
-  const [liqDone, setLiqDone] = useState(false);
 
   useEffect(() => {
     if (net.isLocal && w.local && !tok0 && !tok1) {
@@ -450,35 +449,13 @@ function Publish() {
           }
         />
 
-        {net.isLocal && w.local && key && (
-          <TxStep
-            n={7}
-            testId="step-liquidity"
-            title="Add demo liquidity (local fork only)"
-            status={liqDone ? "done" : undefined}
-            disabled={!bound}
-            disabledReason="Create the pool first."
-            prepare={async () => {
-              const [lo, hi] = fullRangeTicks(key.tickSpacing);
-              return {
-                address: w.local!.liquidityRouter,
-                abi: liquidityRouterAbi,
-                functionName: "modifyLiquidity",
-                args: [key, { tickLower: lo, tickUpper: hi, liquidityDelta: parseUnits("0.5", 18), salt: "0x0000000000000000000000000000000000000000000000000000000000000000" }, "0x"],
-                summary: "Add full-range liquidity through v4-core's PoolModifyLiquidityTest router (a test router, deployed only on the local fork).",
-                costs: ["demo tokens minted locally"],
-              };
-            }}
-            onDone={() => setLiqDone(true)}
-          />
-        )}
-
         {bound && poolId && (
           <Notice tone="pass" title="Pool created with a permanent policy">
             <Link href={`/explorer?pool=${poolId}`} className="underline" data-testid="open-pool">
               Open the pool page
             </Link>{" "}
-            to try swaps against the policy{net.isLocal ? " and move local time forward" : ""}.
+            to add liquidity through Uniswap&apos;s PositionManager and trade through the Universal Router, with the policy enforced on every swap
+            {net.isLocal ? " (and move local time forward)" : ""}.
           </Notice>
         )}
       </ol>

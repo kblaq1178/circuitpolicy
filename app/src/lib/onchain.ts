@@ -1,0 +1,280 @@
+import {
+  BaseError,
+  bytesToHex,
+  ContractFunctionRevertedError,
+  createPublicClient,
+  decodeErrorResult,
+  encodeAbiParameters,
+  http,
+  keccak256,
+  toFunctionSelector,
+  type Address,
+  type Hex,
+  type PublicClient,
+  type Abi,
+  type TransactionReceipt,
+  type WalletClient,
+} from "viem";
+import { circuitsAbi, factoryAbi, hookAbi, poolManagerAbi, transistorsAbi } from "./abis";
+import { ADDR, type Network } from "./chains";
+import { hexToBytes } from "./netlist";
+import { peripheryErrorsAbi } from "./uniswap";
+
+const clients = new Map<number, PublicClient>();
+export function publicClient(net: Network): PublicClient {
+  let c = clients.get(net.chain.id);
+  if (!c) {
+    // Bounded: each request times out after 15 s and is retried at most twice (viem backs off between tries).
+    c = createPublicClient({ chain: net.chain, transport: http(net.chain.rpcUrls.default.http[0], { timeout: 15_000, retryCount: 2 }) }) as PublicClient;
+    clients.set(net.chain.id, c);
+  }
+  return c;
+}
+
+export interface OnchainCircuit {
+  processor: Address;
+  circuitId: bigint;
+  isTapeOutProcessor: boolean;
+  nIn: number;
+  nOut: number;
+  nState: number;
+  gates: number;
+  netlist: Uint8Array;
+  netlistHash: Hex;
+  owner?: Address;
+}
+
+export async function readCircuit(net: Network, processor: Address, circuitId: bigint): Promise<OnchainCircuit> {
+  const c = publicClient(net);
+  const [isCpu, info, nl] = await Promise.all([
+    c.readContract({ address: ADDR.tapeoutFactory, abi: factoryAbi, functionName: "isCPU", args: [processor] }),
+    c.readContract({ address: processor, abi: circuitsAbi, functionName: "circuitInfo", args: [circuitId] }),
+    c.readContract({ address: processor, abi: circuitsAbi, functionName: "netlist", args: [circuitId] }),
+  ]);
+  let owner: Address | undefined;
+  try {
+    owner = await c.readContract({ address: processor, abi: circuitsAbi, functionName: "ownerOf", args: [circuitId] });
+  } catch {
+    owner = undefined;
+  }
+  const bytes = hexToBytes(nl);
+  return {
+    processor,
+    circuitId,
+    isTapeOutProcessor: isCpu,
+    nIn: info[0],
+    nOut: info[1],
+    nState: info[2],
+    gates: info[3],
+    netlist: bytes,
+    netlistHash: keccak256(nl),
+    owner,
+  };
+}
+
+/** LIVE read-only evaluation on the processor (eth_call to eval). */
+export async function liveEval(net: Network, processor: Address, circuitId: bigint, input: Uint8Array): Promise<Uint8Array> {
+  const out = await publicClient(net).readContract({
+    address: processor,
+    abi: circuitsAbi,
+    functionName: "eval",
+    args: [circuitId, bytesToHex(input)],
+  });
+  return hexToBytes(out);
+}
+
+export interface PublicationCosts {
+  deployFeeBem: bigint; // processor creation
+  protocolFeeBem: bigint; // per mint call
+  tapeoutFeeOkb?: bigint; // per circuit (read from an existing processor)
+  mintPriceBem?: bigint; // per gate, set by the processor's creator
+  bem: Address;
+}
+
+export async function readPublicationCosts(net: Network, processor?: Address): Promise<PublicationCosts> {
+  const c = publicClient(net);
+  const [deployFeeBem, protocolFeeBem, bem] = await Promise.all([
+    c.readContract({ address: ADDR.tapeoutFactory, abi: factoryAbi, functionName: "deployFee" }),
+    c.readContract({ address: ADDR.tapeoutFactory, abi: factoryAbi, functionName: "protocolFee" }),
+    c.readContract({ address: ADDR.tapeoutFactory, abi: factoryAbi, functionName: "bem" }),
+  ]);
+  const out: PublicationCosts = { deployFeeBem, protocolFeeBem, bem };
+  if (processor) {
+    out.tapeoutFeeOkb = await c.readContract({ address: processor, abi: circuitsAbi, functionName: "TAPEOUT_FEE" });
+    const tr = await c.readContract({ address: processor, abi: circuitsAbi, functionName: "transistors" });
+    out.mintPriceBem = await c.readContract({ address: tr, abi: transistorsAbi, functionName: "mintPrice" });
+  }
+  return out;
+}
+
+export interface PoolKey {
+  currency0: Address;
+  currency1: Address;
+  fee: number;
+  tickSpacing: number;
+  hooks: Address;
+}
+
+export function poolIdOf(key: PoolKey): Hex {
+  return keccak256(
+    encodeAbiParameters(
+      [{ type: "address" }, { type: "address" }, { type: "uint24" }, { type: "int24" }, { type: "address" }],
+      [key.currency0, key.currency1, key.fee, key.tickSpacing, key.hooks],
+    ),
+  );
+}
+
+export interface BoundPolicy {
+  poolId: Hex;
+  creator: Address;
+  processor: Address;
+  circuitId: bigint;
+  nIn: number;
+  inputBytes: number;
+  initTime: bigint;
+  unit0: bigint;
+  unit1: bigint;
+  gasLimit: bigint;
+  netlistHash: Hex;
+  key?: PoolKey;
+  bindTx?: Hex;
+  blockNumber?: bigint;
+}
+
+export async function readPolicy(net: Network, hook: Address, poolId: Hex): Promise<BoundPolicy | undefined> {
+  const p = await publicClient(net).readContract({ address: hook, abi: hookAbi, functionName: "policyOf", args: [poolId] });
+  if (p.creator === "0x0000000000000000000000000000000000000000") return undefined;
+  return { poolId, ...p };
+}
+
+/** All bindings, from PolicyBound events + PoolManager Initialize events (no invented history). */
+export async function listPolicies(net: Network, hook: Address, fromBlock: bigint): Promise<BoundPolicy[]> {
+  const c = publicClient(net);
+  const [bound, inits] = await Promise.all([
+    c.getContractEvents({ address: hook, abi: hookAbi, eventName: "PolicyBound", fromBlock }),
+    c.getContractEvents({ address: ADDR.poolManager, abi: poolManagerAbi, eventName: "Initialize", args: {}, fromBlock }),
+  ]);
+  const keys = new Map<string, PoolKey>();
+  for (const e of inits) {
+    if (e.args.hooks?.toLowerCase() !== hook.toLowerCase()) continue;
+    keys.set(e.args.id!.toLowerCase(), {
+      currency0: e.args.currency0!,
+      currency1: e.args.currency1!,
+      fee: e.args.fee!,
+      tickSpacing: e.args.tickSpacing!,
+      hooks: e.args.hooks!,
+    });
+  }
+  const out: BoundPolicy[] = [];
+  for (const e of bound) {
+    const a = e.args;
+    const p = await readPolicy(net, hook, a.poolId!);
+    if (!p) continue;
+    out.push({ ...p, key: keys.get(a.poolId!.toLowerCase()), bindTx: e.transactionHash, blockNumber: e.blockNumber });
+  }
+  return out.reverse();
+}
+
+const decodeAbis = [...hookAbi, ...poolManagerAbi, ...peripheryErrorsAbi];
+const POLICY_SELECTOR = toFunctionSelector("SwapRejectedByPolicy(bytes32,uint256)").slice(2);
+const PLAIN: Record<string, string> = {
+  V4TooLittleReceived: "Slippage limit: the swap would return less than your minimum output",
+  V4TooMuchRequested: "Slippage limit: the swap would need more input than your maximum",
+  TransactionDeadlinePassed: "Deadline passed: the transaction expired before execution",
+  DeadlinePassed: "Deadline passed: the transaction expired before execution",
+  MaximumAmountExceeded: "The position needs more tokens than the maximum you allowed (price moved)",
+  MinimumAmountInsufficient: "Removal would return less than your minimum (price moved)",
+  NotApproved: "You are not the owner or an approved operator of this position",
+  AllowanceExpired: "Permit2 allowance expired: approve again",
+  InsufficientAllowance: "Permit2 allowance too low: approve again",
+};
+
+/** Human-readable failure reason, unwrapping v4's WrappedError around hook reverts. */
+export function explainError(err: unknown): string {
+  const raw = revertData(err);
+  if (raw) {
+    const d = decodeNested(raw);
+    if (d) return d;
+  }
+  if (err instanceof BaseError) return err.shortMessage;
+  return err instanceof Error ? err.message : String(err);
+}
+
+function revertData(err: unknown): Hex | undefined {
+  if (!(err instanceof BaseError)) return undefined;
+  const r = err.walk((e) => e instanceof ContractFunctionRevertedError) as ContractFunctionRevertedError | null;
+  if (r?.raw) return r.raw;
+  const withData = err.walk((e) => typeof (e as { data?: unknown }).data === "string") as { data?: Hex } | null;
+  return withData?.data;
+}
+
+function decodeNested(data: Hex, depth = 0): string | undefined {
+  try {
+    const d = decodeErrorResult({ abi: decodeAbis, data });
+    if (d.errorName === "WrappedError" && depth < 3) {
+      const reason = (d.args as readonly unknown[])[2] as Hex;
+      return decodeNested(reason, depth + 1) ?? "Hook call failed";
+    }
+    if (d.errorName === "ExecutionFailed" && depth < 3) {
+      const inner = (d.args as readonly unknown[])[1] as Hex;
+      return decodeNested(inner, depth + 1) ?? "Router command failed";
+    }
+    if (PLAIN[d.errorName]) {
+      const a = (d.args ?? []) as readonly unknown[];
+      return a.length ? `${PLAIN[d.errorName]} (${d.errorName}: ${a.map(String).join(", ")})` : `${PLAIN[d.errorName]} (${d.errorName})`;
+    }
+    if (d.errorName === "SwapRejectedByPolicy") {
+      const size = (d.args as readonly unknown[])[1] as bigint;
+      return `SwapRejectedByPolicy: the pool's circuit returned 0 for size ${size.toString()} units`;
+    }
+    return d.errorName;
+  } catch {
+    // Some wrappers (e.g. the Quoter) re-encode the revert in their own error type: find the policy error inside.
+    const i = data.toLowerCase().indexOf(POLICY_SELECTOR, 2);
+    if (i > 2 && depth < 3) return decodeNested(("0x" + data.slice(i, i + 8 + 128)) as Hex, depth + 1);
+    return undefined;
+  }
+}
+
+/**
+ * Bounded retry for READS (never for sends): up to `attempts` tries with linear backoff. For transient RPC
+ * failures, e.g. a local fork that must fetch cold state from the upstream X Layer RPC. The last error is
+ * rethrown, so callers still show a real failure rather than invented data.
+ */
+export async function withRetry<T>(f: () => Promise<T>, attempts = 3, delayMs = 1_000): Promise<T> {
+  let last: unknown;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      return await f();
+    } catch (e) {
+      last = e;
+      if (i < attempts - 1) await new Promise((r) => setTimeout(r, delayMs * (i + 1)));
+    }
+  }
+  throw last;
+}
+
+/**
+ * Simulate, then send exactly the simulated request, then wait (bounded) for the receipt.
+ * A call that would revert (e.g. SwapRejectedByPolicy) throws the decoded error from the simulation and is
+ * never broadcast. Without the simulation, a JSON-RPC account (anvil's unlocked test account) broadcasts the
+ * doomed transaction, it is mined and reverts, and the revert reason is lost.
+ */
+export async function simulateAndSend(
+  net: Network,
+  wallet: WalletClient,
+  account: Address,
+  call: { address: Address; abi: Abi; functionName: string; args?: readonly unknown[]; value?: bigint },
+  receiptTimeoutMs = 60_000,
+): Promise<{ hash: Hex; receipt: TransactionReceipt }> {
+  const c = publicClient(net);
+  const { request } = await c.simulateContract({ ...call, account } as never);
+  const hash = await wallet.writeContract({ ...(request as object), chain: net.chain } as never);
+  const receipt = await c.waitForTransactionReceipt({ hash, timeout: receiptTimeoutMs });
+  if (receipt.status !== "success") throw new Error("Transaction reverted on-chain.");
+  return { hash, receipt };
+}
+
+export function isPolicyRejection(err: unknown): boolean {
+  return explainError(err).startsWith("SwapRejectedByPolicy");
+}

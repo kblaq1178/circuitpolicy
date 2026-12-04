@@ -4,7 +4,7 @@ cache/
 broadcast/
 logs/
 # vendored Solidity dependencies (151 MB): verified by checkpoints/*.json (tree hash) instead
-lib/
+/lib/
 # app
 app/node_modules/
 app/.next/

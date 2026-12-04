@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { connectLocal, forkAvailable, resetFork, runStep } from "./helpers";
+import { addLiquidity, connectLocal, executeSwap, forkAvailable, quoteSwap, resetFork, runStep } from "./helpers";
 
 /**
  * The demo workflow, end to end, against the LOCAL anvil fork of X Layer with REAL contracts:
@@ -38,35 +38,28 @@ test.describe("Launch Guard demo workflow (local fork)", () => {
     // Bind + create pool in one transaction, then verify the stored binding
     await runStep(page, "step-bind");
     await expect(page.getByTestId("binding-result")).toContainText("Binding verified");
-    await runStep(page, "step-liquidity");
 
     // Enforce
     await page.getByTestId("open-pool").click();
     await expect(page.getByTestId("pool-policy")).toContainText("Launch Guard", { timeout: 120_000 });
     await expect(page.getByTestId("pool-policy")).toContainText("byte-identical");
 
+    // Provide liquidity through the official PositionManager (position NFT to the wallet)
+    await addLiquidity(page, "1000");
+
     // 50 LAUNCH at minute 0: allowed (≤ 100 units)
-    await page.getByTestId("enf-amount").fill("50");
-    await page.getByTestId("enf-swap").click();
-    await expect(page.getByTestId("enf-result")).toHaveAttribute("data-allow", "true", { timeout: 120_000 });
-    await expect(page.getByTestId("enf-result")).toContainText("Swap executed");
+    await executeSwap(page, "50");
 
     // 500 LAUNCH at minute 0: rejected by the circuit, with the policy error decoded
-    await page.getByTestId("enf-amount").fill("500");
-    await page.getByTestId("enf-swap").click();
-    await expect(page.getByTestId("enf-result")).toHaveAttribute("data-allow", "false", { timeout: 120_000 });
+    expect(await quoteSwap(page, "500")).toBe("false");
     await expect(page.getByTestId("enf-result")).toContainText("SwapRejectedByPolicy");
 
     // after 16 minutes the late cap applies: 500 allowed, 6,000 rejected
     await page.getByLabel("Minutes to advance").fill("16");
     await page.getByTestId("enf-warp").click();
-    await expect(page.getByText(/Expected at minute 1[6-9]/)).toBeVisible({ timeout: 60_000 });
-    await page.getByTestId("enf-amount").fill("500");
-    await page.getByTestId("enf-swap").click();
-    await expect(page.getByTestId("enf-result")).toHaveAttribute("data-allow", "true", { timeout: 120_000 });
-    await page.getByTestId("enf-amount").fill("6000");
-    await page.getByTestId("enf-check").click();
-    await expect(page.getByTestId("enf-result")).toHaveAttribute("data-allow", "false", { timeout: 120_000 });
+    await expect(page.getByText(/at minute 1[6-9]/)).toBeVisible({ timeout: 60_000 });
+    await executeSwap(page, "500");
+    expect(await quoteSwap(page, "6000")).toBe("false");
 
     // Inspect: independent byte comparison from the pool page link
     await page.getByRole("link", { name: "Inspect circuit" }).click();

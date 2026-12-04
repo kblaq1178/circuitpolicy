@@ -85,6 +85,9 @@ export function TxStep({
     setPhase("signing");
     setErr(undefined);
     try {
+      // Re-simulate right before signing: state (price, time, allowances) may have changed since the review.
+      // A call that would now revert throws here, decoded, and is never broadcast.
+      await publicClient(w.network).simulateContract({ address: tx.address, abi: tx.abi, functionName: tx.functionName, args: tx.args, value: tx.value, account: w.account } as never);
       const h = await w.walletClient.writeContract({
         address: tx.address,
         abi: tx.abi,

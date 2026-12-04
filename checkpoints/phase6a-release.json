@@ -1,0 +1,44 @@
+{
+  "checkpoint": "phase6a-release",
+  "created": "2026-12-04T07:55:37.860Z",
+  "note": "Scope B (liquidity + swaps through the official Uniswap v4 periphery), verified on a LOCAL fork. Nothing deployed to mainnet. Supersedes phase5-release, which was incomplete: the unanchored .gitignore rule 'lib/' also excluded app/src/lib (12 app library files).",
+  "toolchain": {
+    "forge": "1.10.1",
+    "anvil": "1.10.1",
+    "solc": "0.8.26 (via_ir, optimizer 200, evm cancun)",
+    "node": "v26.13.0",
+    "npm": "lockfile: app/package-lock.json (install with npm ci)"
+  },
+  "dependencies": {
+    "lib/v4-core": {
+      "url": "https://github.com/Uniswap/v4-core",
+      "commit": "bea7f6d1c11cd5dc4f0d5151ffa37a1c239feee6",
+      "submodules": "forge-std 1de6eecf, openzeppelin-contracts dbb6104c, solmate 4b47a190",
+      "files": 935,
+      "sha256": "6fa403d63287588168f7581d0cb008dd5985949d87b99293679fd3b31c56ecce"
+    },
+    "lib/forge-std": {
+      "url": "https://github.com/foundry-rs/forge-std",
+      "commit": "15b2df92a05d4d2f76a06653872fefb287e0e01c",
+      "files": 72,
+      "sha256": "b60a6dd373c7c3232a53e4c1bbe5cf62430b8fa3d1bd7dc7dd3917af9dd5426c"
+    },
+    "hashAlgorithm": "scripts/tree-hash.cjs (sorted path + sha256 per file, .git excluded)"
+  },
+  "lockfiles": {
+    "app/package-lock.json": "89344ca19338b6352a86faefcc466410996f59f99889a4f212f1a988a64988ae",
+    "foundry.toml": "174d419d4ede7800ba85418377ea87670184f9bf6dba44d75fe6e7f08e53beb9"
+  },
+  "hook": {
+    "address": "0x05792e95d53a1f9f0856b8590097C96A6409E080",
+    "salt": 12433,
+    "initCodeHash": "0x7fbc25667297ac763895db547007441da71aa01796e86af9f61353ee7ac6ded8"
+  },
+  "tests": {
+    "forge": "72/72",
+    "vitest": "46/46",
+    "fork": "16/16",
+    "playwright": "27 passed, 1 skipped by design",
+    "browserWallet": "14 signed transactions, all succeeded (local fork)"
+  }
+}

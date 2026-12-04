@@ -1,4 +1,4 @@
-# CircuitPolicy — Phase 5 final report (2026-12-04)
+# CircuitPolicy — final report (Phase 5, updated for Phase 6A Scope B, 2026-12-04)
 
 **Status in one line:** a working MVP on a **local X Layer fork**. Contracts, web app and the full demo
 workflow are verified end to end against the real TapeOut factory and the real Uniswap v4 PoolManager.
@@ -51,7 +51,7 @@ were real application bugs:
 ## 4. Known limitations
 
 * EIP-7702-delegated wallets without `onERC1155Received` cannot receive gate mints (ERC-1155).
-* The local swap panel uses v4-core's **test** router; Universal Router integration is not built.
+* Native-OKB pools are not supported for liquidity or trading in the app (use WOKB).
 * Mainnet pool discovery needs an indexer (not built); local discovery reads events from the fork block.
 * Three templates only.
 * Fork start-up takes about 4–5 minutes because of upstream RPC latency during forge simulation.
@@ -104,3 +104,40 @@ as a fallback.
    circuit, and switch `NEXT_PUBLIC_ENABLE_MAINNET_WRITES` on. Otherwise submit as a local-fork MVP, stated as such.
 3. **Dec 6:** send the outreach drafts (owner) and log replies.
 4. **Dec 7:** submit. Freeze code by midday UTC.
+
+## 10. Phase 6A — Scope B (real liquidity and swaps through Uniswap's official periphery)
+
+**Architecture.** No contract change. The hook stays as deployed-for-fork; the app now talks to Uniswap's official
+X Layer v4 periphery (addresses and checks in `MAINNET-PLAN.md` §0):
+
+```
+Browser wallet ──► Permit2 (exact amount, 30-min expiry) ──► PositionManager.modifyLiquidities ──► PoolManager   (liquidity: no hook call; the hook only has beforeInitialize/beforeSwap)
+              └──► Permit2 ──► UniversalRouter 2.1.2.execute(V4_SWAP) ──► PoolManager.swap ──► hook.beforeSwap ──STATICCALL──► TapeOut processor.eval
+V4Quoter (eth_call) ── same swap path in simulation: the policy verdict is known before any transaction
+```
+
+* `app/src/lib/uniswap.ts`: addresses, ABIs, bigint ports of TickMath / SqrtPriceMath / LiquidityAmounts
+  (checked against forge vectors), calldata for mint, decrease(+burn), and exact-in/out single swaps (v2 router layout,
+  measured against the deployed bytecode).
+* `app/src/components/PoolActions.tsx`: **Trade** (quote with decoded policy verdict, slippage, deadline, Permit2
+  approvals, swap, receipt-based balance deltas, OKLink links on mainnet) and **Liquidity** (full/custom range, estimate,
+  balance check, approvals, mint to the user's wallet, position verification, positions list, remove/burn).
+* Every transaction: review panel → simulation → **re-simulation immediately before signing** (new in TxStep) → send.
+  Policy rejections, slippage, deadline and minimum-amount failures are decoded in plain language and not broadcast.
+* Publish & Bind no longer adds liquidity through the v4-core test router; the pool page does it through the
+  PositionManager.
+* The local wallet transport never retries a send (a retried `eth_sendTransaction` could broadcast twice).
+
+**Results (local fork; 2026-12-04).**
+
+| Suite | Result |
+|---|---|
+| `forge test` | **72 / 72** (61 + 11 Scope B in `test/TapeOutScopeB.t.sol`) |
+| `npm test` | **46 / 46** (36 + 10 Uniswap math/calldata) |
+| `test/integration/uniswap.fork.test.ts` | **9 / 9** on the second run. First run: 6 / 9; the 3 failures were HTTP timeouts on `eth_sendTransaction` (fork cold-state latency), no assertion failures; the transport policy was then fixed as above |
+| `e2e/scopeb.spec.ts` (injected EIP-1193 wallet, raw signed txs) | **pass** (4th run; earlier runs failed on test-side issues, details in `VERIFICATION-4B.md` §7): swap, rejection, liquidity, deadline, remove/burn, time window; 14 signed txs, all succeeded |
+| `npm run test:fork` (both fork files, final run) | **16 / 16** |
+| Playwright, all specs, production build (final run) | **27 pass, 1 skipped by design** (8.6 min) |
+| `tsc` / ESLint | clean / 0 errors |
+
+**Not yet done:** a manual run with a real wallet extension (OKX Wallet / MetaMask / Rabby) on the fork; any mainnet transaction. Mainnet plan, funding and approval checkpoints: `MAINNET-PLAN.md`.

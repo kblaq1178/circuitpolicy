@@ -1,140 +1,150 @@
-# CircuitPolicy — X Layer mainnet deployment plan
+# CircuitPolicy — X Layer mainnet deployment plan (Scope B)
 
-**Status: plan only. Nothing has been broadcast.** Every transaction below is signed and sent by the owner with
-their own wallet. The assistant does not hold, request or handle keys, and does not broadcast.
+**Status: plan only. Nothing has been broadcast on mainnet.** Every mainnet transaction below is signed by the
+owner with their own dedicated wallet, after the owner's explicit approval at the checkpoint named. The assistant
+does not hold, request or handle keys, and does not broadcast.
 Deadline: **Dec 7 2026, 23:59 UTC**.
 
-## 0. Re-verified today (2026-12-04, read-only, mainnet block 77,597,054)
+Scope B = the hook + a published Launch Guard circuit + a policy-bound pool **with real liquidity provided and
+real swaps executed through Uniswap's official v4 periphery**, all from the app. Scope A (no liquidity, read-only
+verification on mainnet, enforcement shown on the fork) remains the fallback.
 
-| Check | Result |
-|---|---|
-| Chain id | 196 |
-| Uniswap v4 PoolManager `0x360E…FB32` | code present (24,009 bytes) |
-| CREATE2 deployer `0x4e59…956C` | present |
-| Predicted hook `0x05792e95d53a1f9f0856b8590097C96A6409E080` | **unoccupied** |
-| Hook init code | 4,734 bytes, keccak `0x7fbc2566…ded8`, salt 12,433 (unchanged) |
-| TapeOut factory `0x1f09…0761` | ERC-1967 UUPS proxy → implementation `0x336e9f0f4c3fee7c8c803377e4dea00293f4ae2a`; owner Safe `0xB3D8…3138`, **3 of 5** owners (checked live) |
-| Factory fees | `deployFee` 0.1 BEM, `protocolFee` 0.01 BEM (unchanged) |
-| Gas price | 0.02 gwei |
-| `DeployMainnet.s.sol` simulation | **passes**: 1,402,189 gas, max 0.000056 OKB, runtime 4,428 bytes. No broadcast |
+## 0. Verified on-chain (read-only; 2026-12-04, mainnet blocks 77,597,054 – 77,599,401)
 
-## 1. Decisions needed from the owner before anything is sent
-
-1. **Scope** (see §3): A (hook + published circuit + bound pool, read-only verification on mainnet) or
-   B (A plus liquidity and one real enforced swap, done with `cast`, not the app).
-2. **Pool tokens.** A real pool needs two real tokens. Options: an existing pair (e.g. WOKB and a stablecoin; token
-   addresses to be verified on-chain first) at an unused fee tier with tiny liquidity, or a demo token the owner deploys. The project rules exclude building a token
-   *product*; a throwaway demo token is the owner's call.
-3. **Processor.** Create our own TapeOut processor (0.1 BEM; we set the mint price) or tape out on an existing
-   one we are allowed to use. The plan assumes our own.
-4. **Signer.** A hardware wallet (`--ledger`) or a Foundry keystore (`--account <name>`, created by the owner with
-   `cast wallet import`). It must be a **plain EOA** (or a wallet that accepts ERC-1155): an
-   EIP-7702-delegated account without `onERC1155Received` cannot receive gate mints.
-
-## 2. What the operator wallet needs
-
-| Item | Amount | Notes |
+| Item | Address | Check |
 |---|---|---|
-| OKB (gas + tape-out) | **≥ 0.01 OKB** recommended | needed: hook ≤ 0.000056, tape-out 0.0013, binding ~0.00002, approvals/mint ~0.0001; the rest is headroom |
-| BEM | **≥ 0.15 BEM** | 0.1 processor + 0.01 protocol fee + 141 × mint price (0.0141 at 0.0001 BEM/gate). **Where to buy BEM and its price were not checked** |
-| Scope B only | the two pool tokens, small amounts | liquidity; fully at market risk |
+| PoolManager | `0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32` | 24,009 B code |
+| PositionManager | `0xcF1EAFC6928dC385A342E7C6491d371d2871458b` | `poolManager()` = PoolManager, `permit2()` = Permit2, `WETH9()` = WOKB |
+| Universal Router 2.1.2 | `0x1cd182C94fcF42277B80DBB9060F88024809E61E` | `poolManager()` = PoolManager; v2 single-swap layout (measured) |
+| V4Quoter | `0x8928074CA1b241D8Ec02815881c1Af11E8bC5219` | `poolManager()` = PoolManager |
+| StateView | `0x76Fd297e2D437cd7f76d50F01AfE6160f86e9990` | used by the app since Phase 4 |
+| Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` | canonical |
+| Predicted hook | `0x05792e95d53a1f9f0856b8590097C96A6409E080` | **unoccupied**; init code hash `0x7fbc2566…ded8`, salt 12,433 |
+| TapeOut factory | `0x1f09…0761` | UUPS proxy, impl `0x336e…ae2a`, owner Safe 3-of-5; `deployFee` 10,000,000 raw = **0.1 BEM**, `protocolFee` 0.01 BEM |
+| BEM | `0x60e62Efa9405d6873C5deaBD4E6CC91c25363952` | **8 decimals** |
+| WOKB | `0xe538905cf8410324e03A5A23C1c177a474D59b2b` | 18 decimals |
+| USDT | `0x1E4a5963aBFD975d8c9021ce480b42188849D41d` | 6 decimals (owner to confirm this is the token they hold) |
+| USDC | `0x74b7F16337b8972027F6196A17a631aC6dE26d22` | 6 decimals |
 
-## 3. Scope options
+Source of the periphery addresses: Uniswap's v4 deployments page (X Layer). The bytecode at the pinned fork block
+equals live mainnet. No hook, script or contract change is needed for Scope B (`test/TapeOutScopeB.t.sol`, 11/11).
 
-**A. Deploy and prove (recommended for the deadline; low risk, ~1–2 h of owner time).**
-Hook on mainnet, one Launch Guard circuit published through the live TapeOut factory, one pool created and bound
-with `bindAndInitialize`. The app verifies everything **read-only on mainnet**: binding, byte-identical netlist,
-parameter recovery, live `eval` in the Simulator. Enforcement (allowed and rejected swaps) is shown on the local
-fork, labelled as local. Nothing new to build.
+## 1. Pool and policy (proposal, owner decides at checkpoint C1)
 
-**B. A plus real swaps.** Liquidity through v4 `PositionManager` and swaps through `Universal Router` (or a v4
-router), driven from `cast`. This needs new, untested call encodings for two periphery contracts whose
-mainnet addresses must first be verified, and real tokens at risk. It is not supported by the app; estimate
-½–1 day including a fork rehearsal. Do it only if A is done by Dec 6.
+* **Pair: USDT / WOKB** (currency0 = USDT, currency1 = WOKB, by address order). Both are plain ERC-20s; the app
+  does not support native-OKB pools (`address(0)`), so OKB is wrapped to WOKB first (`WOKB.deposit`).
+* **Fee tier 0.30 %, tick spacing 60.** Any tier is a new pool, because the PoolKey includes our hook.
+* **Initial price**: the owner enters the market price at the time. The thin Uniswap v3 WOKB/USDT 0.3 % pool read
+  ≈ 81 USDT per OKB at block 77,599,401; it is **not** a reliable price source.
+* **Launch Guard, demonstration-sized**: unit0 = 1 USDT, unit1 = 0.0125 WOKB (≈ 1 USDT); kEarly = 1 unit,
+  tMin = 15 minutes, kLate = 5 units. Demo: 0.5 USDT allowed and 2 USDT rejected early; after 15 min 2 USDT
+  allowed and 6 USDT rejected. (Gate count is shown by the Studio before publishing; ≈ 140.)
+* Pool creation is **permanent**: wrong units or parameters require a different fee tier.
 
-## 4. Procedure (scope A)
+## 2. BEM acquisition (legitimate route, verified on-chain)
 
-Every step is first **rehearsed on the local fork** with the same commands against `--rpc-url local`.
+BEM trades on X Layer in the **Uniswap v3 BEM/WOKB 1 % pool** `0x2CcF8aa17F5DF9Fb5D51C9de12135a913fF29f7A`
+(factory `0x4B2ab38DBF28D31D467aA8993f6c2585981D6804`, Uniswap's official X Layer v3 deployment). At block
+77,599,401 it held 3,365.6 BEM and 196.9 WOKB, spot ≈ **0.0897 WOKB per BEM**. Buying 0.15 BEM (≈ 0.0136 WOKB)
+moves that pool negligibly. Route: the owner swaps WOKB→BEM in the Uniswap interface (or Universal Router) with a
+slippage limit. BEM is also listed on BNB-chain venues; those need a bridge and are not recommended.
 
-**Step 1 — dry run (no transaction; can be repeated any time)**
-```powershell
-cd <repo>
-Remove-Item Env:CONFIRM_MAINNET_DEPLOY -ErrorAction SilentlyContinue
-forge script script/DeployMainnet.s.sol --rpc-url xlayer --sender <OPERATOR_ADDRESS>
-```
-Check: predicted hook `0x0579…E080`, init code hash `0x7fbc…ded8`, "SIMULATION ONLY".
+## 3. Funding (exact requirements)
 
-**Step 2 — deploy the hook (owner, after written approval)**
-```powershell
-$env:CONFIRM_MAINNET_DEPLOY = "I_APPROVE"
-forge script script/DeployMainnet.s.sol --rpc-url xlayer --broadcast --ledger --sender <OPERATOR_ADDRESS>
-Remove-Item Env:CONFIRM_MAINNET_DEPLOY
-```
-Verify afterwards (read-only):
-```powershell
-cast code 0x05792e95d53a1f9f0856b8590097C96A6409E080 --rpc-url https://rpc.xlayer.tech | cast keccak
-cast call 0x05792e95d53a1f9f0856b8590097C96A6409E080 "POOL_MANAGER()(address)" --rpc-url https://rpc.xlayer.tech
-```
-If someone deploys first: CREATE2 makes the address depend only on the init code, so anyone can deploy the
-**identical** contract there. It has no owner and no initializer, so that is harmless. The pre-flight then reports
-"address already occupied": compare the runtime code hash with a fork deployment and use it.
+Gas price 0.02 gwei = 2 × 10⁻¹¹ OKB per gas. Gas figures are fork measurements; OKB ≈ 81 USD (estimate).
 
-**Step 3 — source verification on OKLink.** Use the `forge verify-contract` command in `DEPLOYMENT.md` §4. First
-confirm the current OKLink verifier endpoint and API key; this has not been tested.
+### Irreversible spend
 
-**Step 4 — app for mainnet.** Build with:
-```powershell
-$env:NEXT_PUBLIC_MAINNET_HOOK = "0x05792e95d53a1f9f0856b8590097C96A6409E080"
-$env:NEXT_PUBLIC_ENABLE_MAINNET_WRITES = "true"
-cd app; npm run build; npm run start
-```
-Before any public hosting, remove `app/public/deployments/local.json` and `fixture.json` so local-fork options do
-not appear.
+| Item | Gas | OKB | BEM |
+|---|---|---|---|
+| Hook deployment (CREATE2) | 1,402,189 | 0.000028 | — |
+| BEM approve + create processor | ~0.5 M | 0.00001 | **0.1** (deployFee) |
+| Approve + mint ~141 gates (0.0001 BEM/gate, our processor) | ~0.4 M | 0.000008 | **0.0141 + 0.01** protocol fee |
+| Tape-out | ~2 M | 0.00004 + **0.0013** tape-out fee | — |
+| bindAndInitialize | ~0.3 M | 0.000006 | — |
+| WOKB wrap, 8 Permit2/ERC-20 approvals | ~0.5 M | 0.00001 | — |
+| Mint position (341k), 4 swaps (≈ 510k each, circuit included), remove + burn (139k) | ~2.5 M | 0.00005 | — |
+| BEM purchase (v3 swap gas; 1 % pool fee on ≈ 0.0136 WOKB) | ~0.2 M | 0.000004 + 0.00014 WOKB | — |
+| **Total** | **~8 M** | **≈ 0.0015 OKB (≈ $0.12)** | **0.1241 BEM (≈ 0.011 WOKB ≈ $0.90)** |
 
-**Step 5 — publish the circuit (owner's wallet in the app, Publish & Bind, network = X Layer mainnet).**
-Policy: Launch Guard, with the parameters and token units chosen in decision 2. Each step shows the exact call,
-spend and gas before signing:
-1. approve factory (0.1 BEM)
-2. create processor
-3. approve gates
-4. mint gates
-5. tape out (0.0013 OKB)
+Whether the per-gate mint price returns to the processor creator was not verified; it is counted as spent.
 
-The page then re-reads the netlist and must report **byte-identical**.
+### Recoverable capital (at market risk while deployed)
 
-**Step 6 — bind and create the pool.** In the same page, enter the two token addresses (the app checks their
-on-chain decimals against the policy), choose the fee tier and price, then *Bind the policy and create the pool*.
-The page must then report **Binding verified**.
+| Item | Amount | Recovery |
+|---|---|---|
+| Pool liquidity | **10 USDT + ≈ 0.124 WOKB** (≈ $20), full range | Remove + burn from the app (verified on fork); returns both tokens minus/plus price movement |
+| Demo swaps | ≤ 6 USDT round-trip | The owner is the only LP: swap fees return to the position; the residual is rounding |
+| Spare BEM | ≈ 0.026 BEM | stays in the wallet |
 
-**Step 7 — verify independently (read-only):** Pools → the new pool (binding, creator, byte-identical circuit,
-recovered parameters); Simulator with the live `eval` on the published circuit; `cast call <hook> "policyOf(bytes32)"`.
-Record the addresses and tx hashes in `deployments/mainnet.json` and `VERIFICATION-4B.md`.
+### Wallet to fund (dedicated, fresh EOA)
 
-## 5. Risks
+**0.15 OKB** (gas + tape-out + ~0.124 to wrap) **+ 0.02 OKB** (wrapped and swapped to ≈ 0.15 BEM) **+ 10 USDT**.
+Total ≈ **0.17 OKB + 10 USDT ≈ $24**, of which ≈ $1 is irreversible.
 
-* **First mainnet use of the injected-wallet path.** All automated tests used the local unlocked account. The
-  same code path signs through the browser wallet, but it has not been exercised on chain 196. Mitigation: a
-  rehearsal with an injected wallet (e.g. Rabby or MetaMask pointed at the fork, chain id 31337) before mainnet.
-* **Pool creation is permanent.** One policy per PoolKey forever: wrong units or parameters require a new pool
-  (different fee tier or tokens).
-* **No audit.** The hook holds no funds and has no admin, but a pool bound to a faulty policy can still block or
-  allow swaps wrongly. Keep liquidity tiny and say "unaudited" in the submission.
-* **TapeOut factory is upgradeable** by its 3-of-5 Safe. `isCPU` is trusted at bind time only.
-* The BEM supply route and price are unknown (a blocker if BEM cannot be obtained in time).
+## 4. Approval checkpoints (each needs the owner's explicit approval, then the owner signs)
 
-## 6. Timeline to the deadline
+| | Checkpoint | Shown before signing | Irreversible? |
+|---|---|---|---|
+| C0 | Fund the dedicated wallet | address (owner-created), amounts above | — |
+| C1 | Pair, fee tier, price, policy parameters | Studio link, gate count, units, pool id | decision |
+| C2 | Acquire BEM (WOKB→BEM, v3 1 % pool) | quote, min out | yes (swap) |
+| C3 | Deploy hook | `forge script` simulation output | yes |
+| C4 | Publish circuit (5 app steps) | each step's review panel | yes |
+| C5 | Bind + create pool | review panel, pool id | yes, permanent |
+| C6 | Provide liquidity | estimate, maximum amounts, approvals | recoverable |
+| C7 | Demo swaps (allowed, rejected-at-quote, after 15 min) | quote, min out, deadline | small |
+| C8 | Remove liquidity (end of demo, or keep for judges) | min amounts | recovers capital |
+
+## 5. Procedure
+
+Every step is first rehearsed on the local fork (`scripts\local-fork.ps1`).
+
+1. **Dry run** (no transaction): `forge script script/DeployMainnet.s.sol --rpc-url xlayer --sender <OPERATOR>`.
+2. **C3 deploy hook**: `$env:CONFIRM_MAINNET_DEPLOY = "I_APPROVE"`, then the same with `--broadcast --ledger`
+   (or `--account <keystore>`); remove the variable afterwards. Verify `cast code` hash and `POOL_MANAGER()`.
+3. **App for mainnet**: build with `NEXT_PUBLIC_MAINNET_HOOK=0x0579…E080` and
+   `NEXT_PUBLIC_ENABLE_MAINNET_WRITES=true`; remove `app/public/deployments/local.json` and `fixture.json`
+   before hosting publicly.
+4. **C4 / C5** in Publish & Bind (browser wallet on chain 196): approve factory, create processor, approve gates,
+   mint gates, tape out; then bind + create the pool. The page must show *byte-identical* and *Binding verified*.
+5. **C6** Pool page → Liquidity: full range, amount 10 USDT; approvals (exact amounts, 30-minute Permit2 expiry),
+   mint; the page verifies the NFT owner and liquidity.
+6. **C7** Pool page → Trade: quote 0.5 USDT (allowed) → approvals → swap; quote 2 USDT → *Rejected by the pool's
+   policy*, no transaction; after 15 minutes, quote and swap 2 USDT; quote 6 USDT → rejected.
+7. **Verify independently**: Inspector (byte-identical netlist), Simulator `eval`, OKLink links on every receipt,
+   `cast call <hook> "policyOf(bytes32)"`. Record addresses and tx hashes in `deployments/mainnet.json`.
+8. **C8** remove liquidity (or leave it for the judging period and remove afterwards).
+
+## 6. Risks and limitations
+
+* **Injected-wallet path**: verified on the fork with an EIP-1193 provider that signs raw transactions
+  (`app/e2e/scopeb.spec.ts`), not yet with a human-operated wallet. Rehearse once with OKX Wallet / MetaMask /
+  Rabby pointed at the fork (chain 31337) before C4.
+* **No audit.** The hook holds no funds and has no admin, but a faulty policy can block or allow swaps wrongly.
+  Keep liquidity at demonstration size; say "unaudited" in the submission.
+* **Public pool**: anyone can trade against our liquidity (within the policy). We will not solicit liquidity or
+  trading. Price can move against the position; the capital at risk is ≈ $20.
+* TapeOut factory is upgradeable by its 3-of-5 Safe; `isCPU` is trusted at bind time only.
+* Pool discovery on mainnet reads events from the pool's creation block (no indexer).
+* Native-OKB pools are not supported by the app (use WOKB).
+
+## 7. Schedule
 
 | When (UTC) | What | Who |
 |---|---|---|
-| Dec 4 | Decisions 1–4; acquire OKB and BEM; record the local-fork demo video | owner |
-| Dec 5 | Injected-wallet rehearsal on the fork; Steps 1–4 on mainnet | owner (assistant prepares and checks read-only) |
-| Dec 5–6 | Steps 5–7; update docs with real addresses and tx hashes | owner + assistant |
-| Dec 6 | Scope B only if A is done; otherwise freeze | — |
+| Dec 4 (done) | Scope B built and verified on the fork | assistant |
+| Dec 5 morning | Human wallet rehearsal on the fork; C0–C2 (fund, decide, buy BEM) | owner |
+| Dec 5 afternoon | C3–C5 (hook, circuit, pool) | owner, assistant verifies read-only |
+| Dec 5 evening | C6–C7 (liquidity, demo swaps), record video, docs with tx hashes | owner + assistant |
+| Dec 6 | Buffer; fix anything found; optional C8 | — |
 | Dec 7, by 12:00 | Code freeze; submit before 23:59 | owner |
 
-## 7. Rollback / failure handling
+Fallback: if anything in C3–C7 fails irrecoverably, submit Scope A (fork demo + whatever is live), stated as such.
 
-* The hook cannot be undeployed or changed. If a bug is found, deploy a corrected hook at a new address (new
-  init code → new salt) and bind new pools there; old pools keep their binding.
-* A failed step costs only that transaction's gas. The app simulates every step before signing, so a reverting
-  call is shown and not sent.
+## 8. Rollback
+
+* The hook cannot be changed. A bug means a new hook at a new address (new init code → new salt) and new pools.
+* Liquidity is always removable by the NFT owner through the PositionManager (verified on the fork), from the app or
+  with `cast send` (`modifyLiquidities` with DECREASE_LIQUIDITY + BURN_POSITION + TAKE_PAIR).
+* Every app transaction is simulated at review and again just before signing; a reverting call is not sent.
