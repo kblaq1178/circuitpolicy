@@ -63,4 +63,4 @@ fork is down.
 * Position discovery reads PositionManager `Transfer` events to your wallet from the pool's creation block; a
   position id can also be entered manually.
 * Only the three templates are supported. The app is not a general circuit compiler, by design.
-* Pool discovery reads events from the fork block onward (local) or needs an indexer (mainnet; not built).
+* Pool discovery reads events from the fork block onward (local). On mainnet the list comes from `NEXT_PUBLIC_MAINNET_POOLS`; any bound pool also opens by id, located through the binding's creation time. No indexer is built.

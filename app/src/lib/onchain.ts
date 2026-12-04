@@ -176,14 +176,75 @@ export async function scanEvents<T>(
   return { events: out.flat(), scannedTo: end, truncated: end < latest };
 }
 
-/** PoolKey and creation block for a pool id: Initialize event (local fork), or the release configuration (mainnet). */
+/**
+ * First block whose timestamp is >= `ts`. Interpolation search on block timestamps (a handful of reads when block
+ * times are steady), falling back to halving the range whenever interpolation does not shrink it enough.
+ */
+async function firstBlockAtOrAfter(net: Network, ts: bigint): Promise<bigint> {
+  const c = publicClient(net);
+  const timeOf = async (n: bigint) => (await withRetry(() => c.getBlock({ blockNumber: n }))).timestamp;
+  let hi = await withRetry(() => c.getBlockNumber());
+  let tHi = await timeOf(hi);
+  if (tHi < ts) return hi + 1n;
+  // Start from a recent window (blocks at least 0.1 s apart); fall back to genesis if the target is older.
+  let lo = hi - (tHi - ts) * 10n - 1n;
+  if (lo < 0n) lo = 0n;
+  let tLo = await timeOf(lo);
+  if (tLo >= ts && lo > 0n) [lo, tLo] = [0n, await timeOf(0n)];
+  if (tLo >= ts) return lo; // invariant from here: answer in (lo, hi]
+  while (hi - lo > 1n) {
+    let mid = tHi > tLo ? lo + ((ts - tLo) * (hi - lo)) / (tHi - tLo) : (lo + hi) / 2n;
+    if (mid <= lo) mid = lo + 1n;
+    if (mid >= hi) mid = hi - 1n;
+    const tMid = await timeOf(mid);
+    const before = hi - lo;
+    if (tMid < ts) [lo, tLo] = [mid, tMid];
+    else [hi, tHi] = [mid, tMid];
+    if ((hi - lo) * 4n > before * 3n) {
+      // interpolation made little progress: halve instead
+      const m = (lo + hi) / 2n;
+      const tm = await timeOf(m);
+      if (tm < ts) [lo, tLo] = [m, tm];
+      else [hi, tHi] = [m, tm];
+    }
+  }
+  return hi;
+}
+
+/**
+ * Mainnet lookup of a pool that is not in the release configuration. The hook records the creation block's
+ * timestamp (initTime) in the binding, and the pool is created in that same block, so the PoolManager's
+ * Initialize event is found by locating that block and reading one log range from it. No unbounded scan.
+ * The key is accepted only if it hashes to the requested id and names this hook.
+ */
+async function findBoundPoolKeyMainnet(net: Network, hook: Address, poolId: Hex): Promise<{ key: PoolKey; block: bigint } | undefined> {
+  const p = await withRetry(() => readPolicy(net, hook, poolId));
+  if (!p) return undefined;
+  const c = publicClient(net);
+  const from = await firstBlockAtOrAfter(net, p.initTime);
+  const latest = await withRetry(() => c.getBlockNumber());
+  const to = from + MAINNET_LOG_RANGE - 1n < latest ? from + MAINNET_LOG_RANGE - 1n : latest;
+  const inits = await withRetry(() =>
+    c.getContractEvents({ address: ADDR.poolManager, abi: poolManagerAbi, eventName: "Initialize", args: { id: poolId }, fromBlock: from, toBlock: to }),
+  );
+  for (const e of inits) {
+    const key: PoolKey = { currency0: e.args.currency0!, currency1: e.args.currency1!, fee: e.args.fee!, tickSpacing: e.args.tickSpacing!, hooks: e.args.hooks! };
+    if (key.hooks.toLowerCase() === hook.toLowerCase() && poolIdOf(key).toLowerCase() === poolId.toLowerCase()) return { key, block: e.blockNumber };
+  }
+  return undefined;
+}
+
+/**
+ * PoolKey and creation block for a pool id. Local fork: the Initialize event. Mainnet: the release configuration,
+ * else (a pool bound after this build) the binding's creation time locates the Initialize event.
+ */
 export async function findPoolKey(net: Network, hook: Address, poolId: Hex, localFromBlock: bigint): Promise<{ key: PoolKey; block: bigint } | undefined> {
   if (!net.isLocal) {
     for (const k of MAINNET_POOLS) {
       const key: PoolKey = { currency0: k.currency0, currency1: k.currency1, fee: k.fee, tickSpacing: k.tickSpacing, hooks: hook };
       if (poolIdOf(key).toLowerCase() === poolId.toLowerCase()) return { key, block: BigInt(k.block) };
     }
-    return undefined;
+    return findBoundPoolKeyMainnet(net, hook, poolId);
   }
   const inits = await publicClient(net).getContractEvents({ address: ADDR.poolManager, abi: poolManagerAbi, eventName: "Initialize", args: { id: poolId }, fromBlock: localFromBlock });
   const e = inits[0];

@@ -67,7 +67,7 @@ assistant does not create accounts or publish.
 
 ## 5. Known limitations of mainnet mode
 
-* Pools must be listed in `NEXT_PUBLIC_MAINNET_POOLS` (a rebuild adds one); an indexer is not built.
+* The Pools list shows the pools in `NEXT_PUBLIC_MAINNET_POOLS` (a rebuild adds one); an indexer is not built. Any bound pool opens by id (`/explorer?pool=<id>`) without a rebuild: the binding's creation time locates its `Initialize` event (a few block reads, about 6 s on the public RPC).
 * *Your positions* scans the first 20,000 blocks (~5.5 h at 1 block/s) after pool creation in 100-block windows;
   later positions: enter the id (shown when minted, and on OKLink).
 * Native-OKB pools are not supported; use WOKB.
