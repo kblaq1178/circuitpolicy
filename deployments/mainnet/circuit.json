@@ -1,0 +1,23 @@
+{
+  "_note": "X Layer MAINNET (chain 196). Created by the owner's wallet at approved checkpoints 5a-5c; verified read-only afterwards.",
+  "chainId": 196,
+  "owner": "0xD5CBc45B23C01B89664f5CfbbAe8D4D60d842771",
+  "processor": "0xbDc0449eeEc58b4B3eA4Cc29BF1D2e232187Fbef",
+  "transistors": "0x20EB13C8b176254A76576bD0280c4221c7864Ee6",
+  "processorParams": { "name": "CircuitPolicy Gates", "symbol": "CPGATE", "supply": 1000000, "mintPriceRaw": 10000 },
+  "circuitId": 1,
+  "policy": { "template": "launchGuard", "kEarly": 100, "tMin": 15, "kLate": 5000 },
+  "netlist": { "gates": 141, "inputs": 34, "outputs": 1, "bytes": 987, "keccak": "0x1a6a63b853a4122b0cbf2ec2b61833e5ca49606b1b1006f65794634500e3b898" },
+  "transactions": {
+    "createCPU": { "tx": "0xa6ffa211b9a27cb5d128d1c1362d3cf5ccbad72adf5ee999030d7609f26337d2", "block": 77628975, "bemPaid": "0.1" },
+    "mint141": { "tx": "0xae4f1e33b286b3fc66e271d0b6d0142daf9be1a982f63d1e8886d1c695961d59", "block": 77629403, "bemPaid": "0.0241" },
+    "tapeout": { "tx": "0xc15c6dd4e75b860c4f8ea50ba9f1feab04947e767e74dfb64269eda44e5d127b", "block": 77629603, "okbPaid": "0.0013" }
+  },
+  "checks": {
+    "isCPU": true,
+    "onChainNetlistEqualsLocalCompile": true,
+    "liveEval": { "size100_min0": 1, "size101_min0": 0, "size101_min13": 0, "size101_min15": 1, "size5000_min20": 1, "size5001_min20": 0 },
+    "inspector": "Recognised template Launch Guard (100 / 15 / 5,000) from the bytes alone; byte-for-byte identical to the browser regeneration"
+  },
+  "bound": false
+}
