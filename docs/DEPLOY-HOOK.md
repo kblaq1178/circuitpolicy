@@ -76,3 +76,8 @@ Expected results, in order:
 3. `0x1f09DAeF…0761`.
 
 Then verify the source on OKLink (`RELEASE.md` §2).
+
+## 5. Source verification
+
+- **Sourcify: exact match** (2026-12-04 14:55 UTC). Runtime bytecode including the metadata hash; compiler 0.8.26, via-IR, 200 runs, cancun. Check: `https://sourcify.dev/server/v2/contract/196/0x05792e95d53a1f9f0856b8590097C96A6409E080`. The creation match is not computed because the hook was deployed through the CREATE2 deployer.
+- **OKLink: pending.** oklink.com was unreachable from the deployment network. Run the command in `RELEASE.md` §2 from a network that reaches it.
