@@ -1,6 +1,6 @@
 # Deploying the hook to X Layer mainnet with a browser wallet
 
-**Status: prepared, not broadcast.** Sending this transaction is an owner-approved checkpoint. Nothing in this repository sends it automatically, and no private key is ever handled by the repository or the assistant.
+**Status: deployed on 2026-12-04 by the owner's wallet, tx `0xbf1465ded871f11ed894db12c056b9cc8560c8c4ad9b61a78615b025c126b36b`, block 77,626,659; see `deployments/mainnet/hook.json`.** The sections below record how it was prepared and checked.
 
 The transaction is in `deployments/mainnet/hook-deploy-tx.json`:
 

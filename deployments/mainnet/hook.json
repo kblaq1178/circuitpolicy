@@ -1,0 +1,18 @@
+{
+  "_note": "X Layer MAINNET (chain 196). Deployed by the owner's wallet after explicit approval; verified read-only afterwards.",
+  "chainId": 196,
+  "hook": "0x05792e95d53a1f9f0856b8590097C96A6409E080",
+  "deployTx": "0xbf1465ded871f11ed894db12c056b9cc8560c8c4ad9b61a78615b025c126b36b",
+  "block": 77626659,
+  "deployer": "0xD5CBc45B23C01B89664f5CfbbAe8D4D60d842771",
+  "via": "CREATE2 deployer 0x4e59b44847b379578588920cA78FbF26c0B4956C, salt 12433",
+  "gasUsed": 1015160,
+  "checks": {
+    "txInputKeccak": "0x08199b4eac9614deed832cde6c3575ab2e6ae0d927059d6d66a06d5d7a1e102a (same as the prepared, three-way verified data)",
+    "runtimeBytes": 4428,
+    "runtimeVsLocalBuild": "identical outside the 5 immutable slots (160 bytes masked, 0 differences outside)",
+    "POOL_MANAGER": "0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32",
+    "TAPEOUT_FACTORY": "0x1f09DAeFA827f02CBb40967cc91b259763760761"
+  },
+  "sourceVerification": "pending (OKLink, step 4)"
+}
