@@ -1,5 +1,10 @@
 # Phase 4A verification record (as reported from the Windows machine, Dec 3, 2026)
 
+> **Local-fork evidence.** Every result below comes from a local fork of X Layer; addresses created here exist only
+> on the fork. The X Layer mainnet deployment is recorded separately in the
+> [README](../../README.md#x-layer-mainnet-deployment) and [`deployments/mainnet/`](../../deployments/mainnet/).
+
+
 This file records results reported by the developer; it is not a live deployment record.
 No contract was deployed to mainnet and no transaction was broadcast.
 

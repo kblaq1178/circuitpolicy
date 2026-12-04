@@ -1,5 +1,10 @@
 # VERIFICATION 4B — reusable TapeOut policy hook (local X Layer fork)
 
+> **Local-fork evidence.** Every result below comes from a local fork of X Layer; addresses created here exist only
+> on the fork. The X Layer mainnet deployment is recorded separately in the
+> [README](../../README.md#x-layer-mainnet-deployment) and [`deployments/mainnet/`](../../deployments/mainnet/).
+
+
 All results in this file come from **local Foundry execution against a fork of X Layer mainnet**
 (chain id 196, pinned block **77,561,888**, RPC `https://rpc.xlayer.tech`). Nothing was deployed to
 mainnet and no mainnet transaction was broadcast. Addresses created during the tests exist only on the fork.
@@ -218,7 +223,7 @@ If the public RPC cannot serve block 77,561,888:
 
 ## 7. Phase 6A — Scope B evidence (2026-12-04, LOCAL fork of X Layer at block 77,561,888; not mainnet)
 
-**Official periphery** (addresses in `MAINNET-PLAN.md` §0): code present on mainnet and on the fork, identical
+**Official periphery** (addresses in `docs/history/MAINNET-PLAN.md` §0): code present on mainnet and on the fork, identical
 bytecode; `PositionManager.poolManager()/permit2()` and every router's `poolManager()` point at the canonical
 PoolManager / Permit2. Universal Router 0xDa00… accepts only the v1 single-swap layout; 2.1.1 and 2.1.2 only the v2
 layout (`minHopPriceX36`); a wrong layout reverts with empty data. The app uses **2.1.2 + v2**.

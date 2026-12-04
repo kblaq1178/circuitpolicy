@@ -3,10 +3,11 @@
 Next.js 16 (App Router, Turbopack), React 19, viem 2, Tailwind 4. It configures, compiles, verifies, publishes,
 binds, enforces and inspects TapeOut trading policies for the CircuitPolicy Uniswap v4 hook.
 
-**Network status.** The hook is deployed only on a **local anvil fork** of X Layer (chain id 31337). The app
-labels local state everywhere ("LOCAL FORK" banner and `local` badges). On X Layer mainnet the app is
-read-only: it can read and verify real TapeOut circuits, and transactions are disabled unless
-`NEXT_PUBLIC_ENABLE_MAINNET_WRITES` is set, which should happen only after an approved mainnet deployment.
+**Network status.** The hook is deployed on **X Layer mainnet** at `0x05792e95d53a1f9f0856b8590097C96A6409E080`, with one
+bound, empty USDT/WOKB pool ([`../deployments/mainnet/`](../deployments/mainnet/)). The default build also runs against a
+**local anvil fork** (chain id 31337), where every liquidity and swap flow is tested; the app labels local state everywhere
+("LOCAL FORK" banner and `local` badges). On mainnet the public build is read-only: it reads and verifies the hook,
+circuits and pools, and transactions stay disabled unless `NEXT_PUBLIC_ENABLE_MAINNET_WRITES` is set.
 
 ## Pages
 

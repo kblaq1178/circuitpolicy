@@ -1,5 +1,10 @@
 # CircuitPolicy — final report (Phase 5, updated for Phase 6A Scope B, 2026-12-04)
 
+> **Historical record.** Written during development, before the X Layer mainnet deployment of 2026-12-04, and kept
+> unchanged as history. Statements such as "nothing is deployed" describe that time. The current deployment is in
+> the [README](../../README.md#x-layer-mainnet-deployment) and [`deployments/mainnet/`](../../deployments/mainnet/).
+
+
 **Status in one line:** a working MVP on a **local X Layer fork**. Contracts, web app and the full demo
 workflow are verified end to end against the real TapeOut factory and the real Uniswap v4 PoolManager.
 **Nothing is deployed to mainnet, no funds were spent, no outreach has been sent, and there is no audit.**
@@ -16,7 +21,7 @@ to a NAND netlist, published permanently as a TapeOut circuit, and evaluated by 
 | Web app | Landing, Policy Studio, Simulator, Circuit Inspector, Publish & Bind, Pools/Explorer with Enforcement |
 | Demo workflow | Configure → Compile → Verify → Publish → Bind → Enforce → Inspect, on the local fork, automated in Playwright |
 | Tooling | `scripts\local-fork.ps1` (fork, deploy, fund, fixture, baseline snapshot, logs); `DeployMainnet.s.sol` (simulation by default, broadcast only with explicit approval) |
-| Docs | `VERIFICATION-4B.md` (evidence), `DEPLOYMENT.md`, `app/README.md` |
+| Docs | `docs/verification/VERIFICATION-4B.md` (evidence), `docs/deployment/DEPLOYMENT.md`, `app/README.md` |
 
 Out of scope by design: a general circuit compiler, a marketplace, a token, invented metrics, and any call other
 than STATICCALL to factory-recognised TapeOut processors.
@@ -31,7 +36,7 @@ than STATICCALL to factory-recognised TapeOut processors.
 | Playwright, all specs, production build | **26 pass, 1 skipped by design**. The full workflow passes; the Explorer spec failed once on a test-side parser and passed alone after the fix |
 | `tsc` / ESLint | clean / 0 errors (8 known warnings) |
 
-`VERIFICATION-4B.md` §5.1 records the seven root causes found and fixed in this pass, with evidence. Two
+`docs/verification/VERIFICATION-4B.md` §5.1 records the seven root causes found and fixed in this pass, with evidence. Two
 were real application bugs:
 
 - The Swap button broadcast policy-rejected swaps. It now simulates first, and a rejected swap is never sent.
@@ -71,7 +76,7 @@ were real application bugs:
 * Mainnet hook deployment: **simulated only** (1,402,189 gas). Not broadcast. `DeployMainnet.s.sol` refuses to
   broadcast unless `CONFIRM_MAINNET_DEPLOY=I_APPROVE` is set **and** `--broadcast` is passed, using the
   operator's own signer.
-* Cost estimate (from `DEPLOYMENT.md` §3): hook about $0.002–0.005 in OKB gas; processor 0.1 BEM; demo
+* Cost estimate (from `docs/deployment/DEPLOYMENT.md` §3): hook about $0.002–0.005 in OKB gas; processor 0.1 BEM; demo
   circuit gates 0.0241 BEM; publication 0.0013 OKB per circuit; total OKB **below 0.002**. BEM market price
   not checked.
 * **Needs the owner's explicit approval** before any mainnet transaction. The frontend can go on any static/Node
@@ -108,7 +113,7 @@ as a fallback.
 ## 10. Phase 6A — Scope B (real liquidity and swaps through Uniswap's official periphery)
 
 **Architecture.** No contract change. The hook stays as deployed-for-fork; the app now talks to Uniswap's official
-X Layer v4 periphery (addresses and checks in `MAINNET-PLAN.md` §0):
+X Layer v4 periphery (addresses and checks in `docs/history/MAINNET-PLAN.md` §0):
 
 ```
 Browser wallet ──► Permit2 (exact amount, 30-min expiry) ──► PositionManager.modifyLiquidities ──► PoolManager   (liquidity: no hook call; the hook only has beforeInitialize/beforeSwap)
@@ -135,9 +140,9 @@ V4Quoter (eth_call) ── same swap path in simulation: the policy verdict is k
 | `forge test` | **72 / 72** (61 + 11 Scope B in `test/TapeOutScopeB.t.sol`) |
 | `npm test` | **46 / 46** (36 + 10 Uniswap math/calldata) |
 | `test/integration/uniswap.fork.test.ts` | **9 / 9** on the second run. First run: 6 / 9; the 3 failures were HTTP timeouts on `eth_sendTransaction` (fork cold-state latency), no assertion failures; the transport policy was then fixed as above |
-| `e2e/scopeb.spec.ts` (injected EIP-1193 wallet, raw signed txs) | **pass** (4th run; earlier runs failed on test-side issues, details in `VERIFICATION-4B.md` §7): swap, rejection, liquidity, deadline, remove/burn, time window; 14 signed txs, all succeeded |
+| `e2e/scopeb.spec.ts` (injected EIP-1193 wallet, raw signed txs) | **pass** (4th run; earlier runs failed on test-side issues, details in `docs/verification/VERIFICATION-4B.md` §7): swap, rejection, liquidity, deadline, remove/burn, time window; 14 signed txs, all succeeded |
 | `npm run test:fork` (both fork files, final run) | **16 / 16** |
 | Playwright, all specs, production build (final run) | **27 pass, 1 skipped by design** (8.6 min) |
 | `tsc` / ESLint | clean / 0 errors |
 
-**Not yet done:** a manual run with a real wallet extension (OKX Wallet / MetaMask / Rabby) on the fork; any mainnet transaction. Mainnet plan, funding and approval checkpoints: `MAINNET-PLAN.md`.
+**Not yet done:** a manual run with a real wallet extension (OKX Wallet / MetaMask / Rabby) on the fork; any mainnet transaction. Mainnet plan, funding and approval checkpoints: `docs/history/MAINNET-PLAN.md`.

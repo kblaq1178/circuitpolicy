@@ -1,10 +1,15 @@
 # Release checkpoints
 
+> **Historical record.** Written during development, before the X Layer mainnet deployment of 2026-12-04, and kept
+> unchanged as history. Statements such as "nothing is deployed" describe that time. The current deployment is in
+> the [README](../../README.md#x-layer-mainnet-deployment) and [`deployments/mainnet/`](../../deployments/mainnet/).
+
+
 Local git only (no remote; nothing pushed). Nothing in any checkpoint is deployed to mainnet.
 
 | Tag | Commit | Status |
 |---|---|---|
-| `phase5-release` | `82f63b4` | **Incomplete — do not build from it.** Kept unchanged for the record. |
+| `phase5-release` | see `git rev-parse phase5-release` | **Incomplete — do not build from it.** Kept unchanged for the record. |
 | `phase6a-release` | see `git rev-parse phase6a-release` | Complete, reproducible. Scope B verified on the local fork. |
 
 ## Why `phase5-release` is incomplete
@@ -19,7 +24,7 @@ Fixes in `phase6a-release`:
 
 * `.gitignore`: `/lib/` (root only). `app/src/lib/` (11 files) is tracked.
 * Dependencies are pinned to commits and verified by content hash, excluding VCS metadata
-  (`scripts/install-deps.ps1`, `scripts/tree-hash.cjs`, `checkpoints/phase6a-release.json`):
+  (`scripts/install-deps.ps1`, `scripts/tree-hash.cjs`, `docs/checkpoints/phase6a-release.json`):
   * `lib/v4-core`: Uniswap/v4-core `bea7f6d1` with submodules (935 files)
   * `lib/forge-std`: foundry-rs/forge-std `15b2df92` (72 files). The vendored copy is **not** the `v1.17.0` tag
     (`Vm.sol`, `StdCheats.sol` and others differ); it was matched exactly to this master commit.
@@ -50,7 +55,7 @@ npm run build
 Fork-dependent suites (`npm run test:fork`, Playwright) additionally need `scripts\local-fork.ps1` running.
 Toolchain: Foundry 1.10.1 (forge/anvil), solc 0.8.26 (fetched by forge), Node 26.
 
-**Reproduction result (2026-12-04, clean clone of `phase6a-release` at `79d5cc9`):** pinned dependencies
+**Reproduction result (2026-12-04, clean clone of `phase6a-release`):** pinned dependencies
 cloned and hash-verified (v4-core 935 files, forge-std 72 files), `forge build` ok, `forge test` **72/72**,
 `npm ci` ok, `npm test` **46/46**, `npm run build` ok. `npm run typecheck` failed in the fresh clone
 (`LayoutProps` undefined) because Next.js generates its route types only during `dev`/`build`/`typegen`;

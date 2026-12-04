@@ -1,5 +1,10 @@
 # CircuitPolicy — X Layer mainnet deployment plan (Scope B)
 
+> **Historical record.** Written during development, before the X Layer mainnet deployment of 2026-12-04, and kept
+> unchanged as history. Statements such as "nothing is deployed" describe that time. The current deployment is in
+> the [README](../../README.md#x-layer-mainnet-deployment) and [`deployments/mainnet/`](../../deployments/mainnet/).
+
+
 **Status: plan only. Nothing has been broadcast on mainnet.** Every mainnet transaction below is signed by the
 owner with their own dedicated wallet, after the owner's explicit approval at the checkpoint named. The assistant
 does not hold, request or handle keys, and does not broadcast.
@@ -127,7 +132,7 @@ was not verified; it is counted as spent. Spare BEM (≈ 0.026, ≈ 0.18 USD) st
 | C6 | Provide liquidity | estimate, maximum amounts, approvals | recoverable |
 | C7 | Demo swaps (allowed, rejected-at-quote, after 15 min) | quote, min out, deadline | small |
 | C8 | Remove liquidity (end of demo, or keep for judges) | min amounts | recovers capital |
-| C9 | Host the release build publicly (`RELEASE.md`) | the built site checked locally in mainnet mode | publishing |
+| C9 | Host the release build publicly (`docs/deployment/RELEASE.md`) | the built site checked locally in mainnet mode | publishing |
 
 ## 5. Procedure
 
@@ -136,7 +141,7 @@ Every step is first rehearsed on the local fork (`scripts\local-fork.ps1`).
 1. **Dry run** (no transaction): `forge script script/DeployMainnet.s.sol --rpc-url xlayer --sender <OPERATOR>`.
 2. **C3 deploy hook**: `$env:CONFIRM_MAINNET_DEPLOY = "I_APPROVE"`, then the same with `--broadcast --ledger`
    (or `--account <keystore>`); remove the variable afterwards. Verify `cast code` hash and `POOL_MANAGER()`.
-3. **App for mainnet**: release build per `RELEASE.md` §3 (`NEXT_PUBLIC_RELEASE=mainnet`, hook address, writes
+3. **App for mainnet**: release build per `docs/deployment/RELEASE.md` §3 (`NEXT_PUBLIC_RELEASE=mainnet`, hook address, writes
    enabled). After C5, add the pool to `NEXT_PUBLIC_MAINNET_POOLS` and rebuild: the public RPC serves only
    100-block log ranges, so mainnet pages do not discover pools from events.
 4. **C4 / C5** in Publish & Bind (browser wallet on chain 196): approve factory, create processor, approve gates,

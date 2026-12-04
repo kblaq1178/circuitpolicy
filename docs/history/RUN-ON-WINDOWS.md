@@ -1,5 +1,10 @@
 # TapeOut STATICCALL feasibility test (read-only, local fork)
 
+> **Historical record.** Written during development, before the X Layer mainnet deployment of 2026-12-04, and kept
+> unchanged as history. Statements such as "nothing is deployed" describe that time. The current deployment is in
+> the [README](../../README.md#x-layer-mainnet-deployment) and [`deployments/mainnet/`](../../deployments/mainnet/).
+
+
 Nothing here sends a transaction, deploys to mainnet or needs a private key.
 
 ## 1. Environment check (PowerShell)

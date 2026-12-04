@@ -1,5 +1,10 @@
 # Phase 4A: TapeOut x Uniswap v4 hook (local fork only)
 
+> **Historical record.** Written during development, before the X Layer mainnet deployment of 2026-12-04, and kept
+> unchanged as history. Statements such as "nothing is deployed" describe that time. The current deployment is in
+> the [README](../../README.md#x-layer-mainnet-deployment) and [`deployments/mainnet/`](../../deployments/mainnet/).
+
+
 No transactions, no mainnet deployment, no keys. Test tokens are local; the PoolManager and the
 TapeOut processor are the real X Layer contracts, read through a pinned fork.
 

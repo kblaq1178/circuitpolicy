@@ -1,5 +1,5 @@
 {
-  "_note": "X Layer mainnet (chain 196) deployment of TapeOutPolicyHook through the standard CREATE2 deployer. NOT BROADCAST. Send only after the owner approves the hook-deploy checkpoint.",
+  "_note": "X Layer mainnet (chain 196) deployment of TapeOutPolicyHook through the standard CREATE2 deployer. Prepared and verified before sending; broadcast by the owner on 2026-12-04 (tx 0xbf1465ded871f11ed894db12c056b9cc8560c8c4ad9b61a78615b025c126b36b, block 77626659, see hook.json).",
   "chainId": 196,
   "to": "0x4e59b44847b379578588920cA78FbF26c0B4956C",
   "value": "0",

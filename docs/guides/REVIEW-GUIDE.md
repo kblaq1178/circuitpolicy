@@ -97,7 +97,8 @@ unlocked in the same browser. Never import your production recovery phrase or ke
   step 4 again afterwards.
 * Gate minting (Publish step 4) needs an account that can receive ERC-1155 tokens; a fresh wallet account can.
 
-## 5. Mainnet mode (preview only)
+## 5. Mainnet mode (read-only)
 
-The network selector's *X Layer mainnet* reads live chain data; transactions are disabled until the hook is deployed
-and the release build enables them (`MAINNET-PLAN.md`, `RELEASE.md`).
+The network selector's *X Layer mainnet* reads live chain data, including the deployed hook, circuit 1 and the bound
+(empty) USDT/WOKB pool. Mainnet transactions stay disabled unless a build sets `NEXT_PUBLIC_ENABLE_MAINNET_WRITES`
+(`docs/history/MAINNET-PLAN.md`, `docs/deployment/RELEASE.md`).

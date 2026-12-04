@@ -1,7 +1,10 @@
 # CircuitPolicy — deployment guide
 
-**Status: nothing is deployed to X Layer mainnet.** Every deployment so far ran on a local anvil fork.
-A mainnet deployment needs the project owner's explicit approval; the scripts refuse to broadcast without it.
+**Status: the hook is deployed on X Layer mainnet** (2026-12-04, `0x05792e95d53a1f9f0856b8590097C96A6409E080`, record in
+[`deployments/mainnet/hook.json`](../../deployments/mainnet/hook.json)). It was sent from the owner's browser wallet through the
+CREATE2 deployer, as described in [`DEPLOY-HOOK.md`](DEPLOY-HOOK.md); §4 below is the equivalent Foundry procedure, kept for
+reference. §1 is the local fork environment, where all liquidity and swap testing ran. The §2–3 checks and estimates were
+made before the deployment. The scripts refuse to broadcast to mainnet without the owner's explicit approval.
 
 ## 1. Local demo environment (safe; local only)
 

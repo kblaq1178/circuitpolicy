@@ -1,7 +1,10 @@
 # CircuitPolicy — public release (mainnet mode)
 
-**Nothing here has been executed against mainnet.** Each mainnet step maps to an approval checkpoint in
-`MAINNET-PLAN.md` §4 (C0–C8) and is signed by the owner. Hosting the frontend publicly is checkpoint **C9**.
+**Status (2026-12-04):** checkpoints C0–C5 of [`docs/history/MAINNET-PLAN.md`](../history/MAINNET-PLAN.md) §4 are done on X Layer mainnet,
+each signed by the owner after an explicit approval: the hook, circuit 1 and the bound USDT/WOKB pool (records in
+[`deployments/mainnet/`](../../deployments/mainnet/)). C6–C8 (liquidity, demo swaps) were **not** done on mainnet: the pool
+is intentionally empty, and liquidity and swaps were tested on the local fork only. Hosting the read-only frontend is
+checkpoint **C9**.
 
 ## 1. Two modes, one codebase
 
@@ -104,4 +107,4 @@ page at `/explorer?pool=0xfe406f04c3066b1002ac697f16745989a5c50260c6ccb4c89590f0
   later positions: enter the id (shown when minted, and on OKLink).
 * Native-OKB pools are not supported; use WOKB.
 * First mainnet use of the browser-wallet path happens at C4; rehearse on the fork with a real extension first
-  (`REVIEW-GUIDE.md` §4).
+  (`docs/guides/REVIEW-GUIDE.md` §4).

@@ -1,7 +1,11 @@
 # Phase 6C — design and UI/UX refinement
 
-Local only. Nothing deployed, nothing pushed, no funds spent. Checkpoint before editing: tag `phase6c-before-design`
-(`2e1d53f`). Screenshots: `docs/screenshots/before/` (1440, 390) and `docs/screenshots/after/` (360, 390, 412,
+> **Historical record.** Written during development, before the X Layer mainnet deployment of 2026-12-04, and kept
+> unchanged as history. Statements such as "nothing is deployed" describe that time. The current deployment is in
+> the [README](../../README.md#x-layer-mainnet-deployment) and [`deployments/mainnet/`](../../deployments/mainnet/).
+
+
+Local only. Nothing deployed, nothing pushed, no funds spent. Checkpoint before editing: tag `phase6c-before-design`. Screenshots: `docs/screenshots/before/` (1440, 390) and `docs/screenshots/after/` (360, 390, 412,
 768, 1024, 1440), captured with `app/scripts/screenshots.mjs` against the local fork.
 
 ## Design rationale

@@ -1,5 +1,10 @@
 # Phase 4B: run instructions (local fork only)
 
+> **Historical record.** Written during development, before the X Layer mainnet deployment of 2026-12-04, and kept
+> unchanged as history. Statements such as "nothing is deployed" describe that time. The current deployment is in
+> the [README](../../README.md#x-layer-mainnet-deployment) and [`deployments/mainnet/`](../../deployments/mainnet/).
+
+
 Nothing here broadcasts a transaction or deploys to mainnet. BEM and OKB used for processor creation
 and tape-out are created with Foundry's `deal` on the local fork.
 
