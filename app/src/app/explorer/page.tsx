@@ -291,6 +291,24 @@ function PoolDetail({ poolId }: { poolId: Hex }) {
     d.sqrtPriceX96 && tokens.length === 2
       ? (Number(d.sqrtPriceX96) / 2 ** 96) ** 2 * 10 ** (tokens[0].decimals - tokens[1].decimals)
       : undefined;
+  // Read-only build (mainnet writes off): no liquidity management, and no trade form for an empty pool.
+  // The local fork always has writes on, so the full flow stays available there.
+  const readOnly = !net.writesEnabled;
+  const empty = d.liquidity === 0n;
+  const poolConfig = (
+    <Card title="Pool configuration">
+      <KV
+        rows={[
+          ["currency0", key ? <span key="0" className="flex flex-wrap items-center gap-1.5">{tokens[0] && <span className="text-ink">{tokens[0].symbol}</span>}<Hash value={key.currency0} href={explorerAddress(net, key.currency0)} /></span> : "—"],
+          ["currency1", key ? <span key="1" className="flex flex-wrap items-center gap-1.5">{tokens[1] && <span className="text-ink">{tokens[1].symbol}</span>}<Hash value={key.currency1} href={explorerAddress(net, key.currency1)} /></span> : "—"],
+          ["Fee", key ? `${key.fee / 10000}% · tick spacing ${key.tickSpacing}` : "—"],
+          ["Price", price !== undefined && tokens.length === 2 ? `1 ${tokens[0].symbol} = ${price.toPrecision(6)} ${tokens[1].symbol}` : "—"],
+          ["Liquidity", d.liquidity !== undefined ? <span key="l" className="num">{d.liquidity.toString()}</span> : "—"],
+        ]}
+      />
+      <p className="mt-3 text-xs text-ink-3">Liquidity is the pool&apos;s raw in-range liquidity from StateView, not a value in any currency.</p>
+    </Card>
+  );
 
   return (
     <>
@@ -358,24 +376,43 @@ function PoolDetail({ poolId }: { poolId: Hex }) {
               />
             </div>
           </Card>
-          <Card title="Pool configuration">
-            <KV
-              rows={[
-                ["currency0", key ? <span key="0" className="flex flex-wrap items-center gap-1.5">{tokens[0] && <span className="text-ink">{tokens[0].symbol}</span>}<Hash value={key.currency0} href={explorerAddress(net, key.currency0)} /></span> : "—"],
-                ["currency1", key ? <span key="1" className="flex flex-wrap items-center gap-1.5">{tokens[1] && <span className="text-ink">{tokens[1].symbol}</span>}<Hash value={key.currency1} href={explorerAddress(net, key.currency1)} /></span> : "—"],
-                ["Fee", key ? `${key.fee / 10000}% · tick spacing ${key.tickSpacing}` : "—"],
-                ["Price", price !== undefined && tokens.length === 2 ? `1 ${tokens[0].symbol} = ${price.toPrecision(6)} ${tokens[1].symbol}` : "—"],
-                ["Liquidity", d.liquidity !== undefined ? <span key="l" className="num">{d.liquidity.toString()}</span> : "—"],
-              ]}
-            />
-            <p className="mt-3 text-xs text-ink-3">Liquidity is the pool&apos;s raw in-range liquidity from StateView, not a value in any currency.</p>
-          </Card>
+          {!readOnly && poolConfig}
         </div>
-        {key && cfg && (
+        {readOnly ? (
           <div className="flex min-w-0 flex-col gap-6">
-            <Trade poolKey={key} cfg={cfg} circuit={circuit} minutes={minutes} tokens={tokens} onChanged={load} />
-            {d.sqrtPriceX96 !== undefined && <Liquidity poolKey={key} tokens={tokens} sqrtPriceX96={d.sqrtPriceX96} fromBlock={d.initBlock} onChanged={load} />}
+            {empty ? (
+              <Card title="Trading" aside={<Badge>unavailable</Badge>}>
+                <div data-testid="pool-no-liquidity">
+                  <Notice title={cfg ? "Verified policy, no liquidity" : "Bound policy, no liquidity"}>
+                    {cfg
+                      ? "The policy is bound to this pool on-chain and its circuit matches the template byte-for-byte, "
+                      : "A policy is bound to this pool on-chain, "}
+                    but the pool holds no liquidity, so no swap can trade against it. This public build is read-only: it does not add liquidity or
+                    send transactions.
+                  </Notice>
+                  {cfg && (
+                    <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+                      <Link className={cx(linkButtonCls.secondary, "min-h-9 py-1.5")} href={`/simulate?${toQuery(cfg)}&processor=${policy.processor}&circuit=${policy.circuitId}`}>
+                        Simulate swaps against this policy
+                      </Link>
+                      <span className="text-ink-3">Runs the published circuit in your browser.</span>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            ) : (
+              key && cfg && <Trade poolKey={key} cfg={cfg} circuit={circuit} minutes={minutes} tokens={tokens} onChanged={load} />
+            )}
+            {poolConfig}
           </div>
+        ) : (
+          key &&
+          cfg && (
+            <div className="flex min-w-0 flex-col gap-6">
+              <Trade poolKey={key} cfg={cfg} circuit={circuit} minutes={minutes} tokens={tokens} onChanged={load} />
+              {d.sqrtPriceX96 !== undefined && <Liquidity poolKey={key} tokens={tokens} sqrtPriceX96={d.sqrtPriceX96} fromBlock={d.initBlock} onChanged={load} />}
+            </div>
+          )
         )}
       </div>
     </>

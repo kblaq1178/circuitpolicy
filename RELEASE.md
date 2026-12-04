@@ -43,9 +43,9 @@ The OKLink endpoint path is the one OKLink documents for Foundry; confirm it on 
 cd <repo>\app
 $env:NEXT_PUBLIC_RELEASE = "mainnet"
 $env:NEXT_PUBLIC_MAINNET_HOOK = "0x05792e95d53a1f9f0856b8590097C96A6409E080"
-$env:NEXT_PUBLIC_ENABLE_MAINNET_WRITES = "true"
-# from the bindAndInitialize receipt: currency0/currency1 sorted, fee, tickSpacing, block number
-$env:NEXT_PUBLIC_MAINNET_POOLS = '[{"currency0":"0x1E4a5963aBFD975d8c9021ce480b42188849D41d","currency1":"0xe538905cf8410324e03A5A23C1c177a474D59b2b","fee":3000,"tickSpacing":60,"block":<BIND_BLOCK>}]'
+# $env:NEXT_PUBLIC_ENABLE_MAINNET_WRITES = "true"   # only for a build that may send transactions; leave unset for the public site
+# from the bindAndInitialize receipt (tx 0xcff5e2a3…184f): currency0/currency1 sorted, fee, tickSpacing, block number
+$env:NEXT_PUBLIC_MAINNET_POOLS = '[{"currency0":"0x1E4a5963aBFD975d8c9021ce480b42188849D41d","currency1":"0xe538905cf8410324e03A5A23C1c177a474D59b2b","fee":3000,"tickSpacing":60,"block":77630475}]'
 npm ci
 npm run typecheck
 npm test
@@ -53,17 +53,49 @@ npm run build
 npm run start     # http://localhost:3000, check before hosting
 ```
 `NEXT_PUBLIC_*` values are compiled into the bundle: they are public by design and must never hold secrets.
-Pre-hosting check (read-only, on the built site): banner says mainnet; no "Local fork" option; Pools lists the pool;
-pool page shows *Binding verified*-equivalent data, recovered parameters, Trade and Liquidity; every hash links to
-OKLink; landing page shows the deployed-hook sentence.
+Pre-hosting check (on the built site): banner says mainnet; no "Local fork" option; Pools lists the pool; the pool
+page shows the bound policy as *verified* with its recovered parameters; every hash links to OKLink; the landing page
+shows the deployed-hook sentence.
 
-To build a **read-only** public site (no transactions), omit `NEXT_PUBLIC_ENABLE_MAINNET_WRITES`.
+The **public site is read-only**: omit `NEXT_PUBLIC_ENABLE_MAINNET_WRITES`. Every write control is then disabled, the
+Liquidity form is not shown, and a pool with no liquidity shows *Verified policy, no liquidity* in place of the Trade
+form (with a link to simulate swaps against the policy). A build with writes enabled, and the local build, keep the full
+Trade and Liquidity forms.
 
 ## 4. Hosting (checkpoint C9, owner's decision)
 
 The build is a standard Next.js app (all routes static): any Node host (`npm run start`) or a platform such as
-Vercel with the environment variables above set in its dashboard. The owner chooses the host and account; the
-assistant does not create accounts or publish.
+Vercel. The owner chooses the host and account; the assistant does not create accounts, push or publish.
+
+### Vercel (read-only public site)
+
+Vercel builds from a Git repository, so the repository must be on GitHub first (pushing is the owner's step).
+In *Add New → Project → Import*, set:
+
+| Setting | Value |
+|---|---|
+| Root Directory | `app` |
+| Framework Preset | Next.js (detected) |
+| Install / Build / Output | defaults (`npm install`, `next build`, `.next`) |
+| Node.js version | 22.x or 24.x (Next.js needs ≥ 20.9) |
+
+Environment variables (Production and Preview), exactly:
+
+| Name | Value |
+|---|---|
+| `NEXT_PUBLIC_RELEASE` | `mainnet` |
+| `NEXT_PUBLIC_MAINNET_HOOK` | `0x05792e95d53a1f9f0856b8590097C96A6409E080` |
+| `NEXT_PUBLIC_MAINNET_POOLS` | `[{"currency0":"0x1E4a5963aBFD975d8c9021ce480b42188849D41d","currency1":"0xe538905cf8410324e03A5A23C1c177a474D59b2b","fee":3000,"tickSpacing":60,"block":77630475}]` |
+
+Do **not** add `NEXT_PUBLIC_ENABLE_MAINNET_WRITES`. No secret belongs here: every `NEXT_PUBLIC_*` value is compiled
+into the public bundle, and the app needs no server-side keys (it reads the public X Layer RPC from the browser).
+`NEXT_PUBLIC_*` values are fixed at build time, so changing one needs a redeploy.
+
+`next.config.ts` sends baseline security headers on every route (no framing by other sites, `nosniff`, a strict
+referrer policy). After the first deploy, check on the `*.vercel.app` URL: the pre-hosting checklist above; the pool
+page at `/explorer?pool=0xfe406f04c3066b1002ac697f16745989a5c50260c6ccb4c89590f021f864870a`; a circuit check at
+`/inspect?processor=0xbDc0449eeEc58b4B3eA4Cc29BF1D2e232187Fbef&circuit=1`; and the headers
+(`curl.exe -sI https://<project>.vercel.app/` shows `x-frame-options: DENY`).
 
 ## 5. Known limitations of mainnet mode
 
